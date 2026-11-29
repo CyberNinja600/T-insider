@@ -516,6 +516,7 @@ public final class ThemeApplicator {
         String hexColorPickerCustomToggleSelectedFg = toHex(colorPickerCustomToggleSelectedFg);
         String hexInputBorder = toHex(inputBorder);
         String hexInputFg = toHex(inputFg);
+        String rgbaInputPrompt = toRgba(inputFg, 0.45);
 
         String hexConnBg = toHex(connBg);
         String hexConnIcon = toHex(connIcon);
@@ -527,6 +528,7 @@ public final class ThemeApplicator {
         String rgbaSearchBg = toRgba(searchBg, searchBarBgOpacity);
         String hexSearchBorder = toHex(searchBorder);
         String hexSearchFg = toHex(searchFg);
+        String rgbaSearchPrompt = toRgba(searchFg, 0.45);
         String hexSearchHoverBg = toHex(searchHoverBg);
         String hexSearchActiveBorder = toHex(searchActiveBorder);
         String hexSearchActiveBg = toHex(searchActiveBg);
@@ -549,6 +551,7 @@ public final class ThemeApplicator {
         String rgbaHexSideNavHoverBg = toRgba(sideNavHoverBg,globalButtonHoverOpacity);
 
         String dynamicCss = ".root { -fx-background-color: " + hexWinBg + "; -fx-border-color: " + hexWinBorder + "; -fx-border-width: 1px; -fx-background-radius: 0px; -fx-border-radius: 0px; }\n" +
+            ".root.popup, .popup { -fx-background-color: transparent; -fx-border-color: transparent; -fx-border-width: 0px; -fx-background-insets: 0; -fx-padding: 0; }\n" +
             ".custom-title-bar { -fx-background-color: " + hexTitleBg + "; -fx-border-color: " + hexTitleBorder + "; -fx-border-width: 0 0 1 0; -fx-background-radius: 0px; }\n" +
             ".button.title-btn { -fx-background-color: transparent; -fx-border-color: transparent; -fx-border-width: 0px; -fx-pref-width: 46px; -fx-pref-height: 36px; -fx-min-width: 46px; -fx-min-height: 36px; -fx-max-width: 46px; -fx-max-height: 36px; -fx-padding: 0; -fx-alignment: center; -fx-text-fill: " + hexTitleBtnFg + "; -fx-focus-color: transparent; -fx-faint-focus-color: transparent; }\n" +
             ".button.title-btn:hover { -fx-background-color: " + hexTitleBtnHoverBg + "; -fx-text-fill: " + hexTitleBtnHoverFg + "; }\n" +
@@ -583,16 +586,18 @@ public final class ThemeApplicator {
             ".combo-box, .dialog-pane .combo-box { -fx-background-color: " + hexComboBg + "; -fx-text-fill: " + hexComboFg + "; -fx-border-color: " + hexComboBorder + "; -fx-background-insets: 0; -fx-background-radius: 4px; -fx-border-radius: 4px; -fx-border-width: 0px; }\n" +
             ".combo-box .arrow-button, .dialog-pane .combo-box .arrow-button { -fx-background-color: transparent; -fx-background-insets: 0; -fx-background-radius: 0; }\n" +
             ".combo-box .arrow-button .arrow, .dialog-pane .combo-box .arrow-button .arrow { -fx-background-color: " + hexComboFg + "; -fx-background-insets: 0; }\n" +
+            ".combo-box .arrow-button .arrow.codicon-arrow, .dialog-pane .combo-box .arrow-button .arrow.codicon-arrow { -fx-shape: \"\"; -fx-background-color: transparent; -fx-text-fill: " + hexComboFg + "; -fx-padding: 0; }\n" +
             ".combo-box.shell-dropdown { -fx-pref-width: 140px; -fx-max-width: 140px; }\n" +
             ".combo-box.theme-dropdown { -fx-border-color: transparent; -fx-border-width: 0px; }\n" +
-            ".combo-box > .list-cell, .dialog-pane .combo-box > .list-cell { -fx-text-fill: " + hexComboFg + "; -fx-background-radius: 3px; -fx-border-radius: 3px;}\n" +
+            ".combo-box > .list-cell, .combo-box .list-cell, .dialog-pane .combo-box > .list-cell { -fx-text-fill: " + hexComboFg + "; -fx-background-radius: 3px; -fx-border-radius: 3px; -fx-padding: 4px 8px; }\n" +
             ".combo-box:hover, .dialog-pane .combo-box:hover { -fx-background-color: " + rgbaComboHoverBg + "; }\n" +
             ".combo-box.theme-dropdown:hover { -fx-background-color: " + rgbaComboHoverBg + "; }\n" +
-            ".combo-box:hover > .list-cell, .dialog-pane .combo-box:hover > .list-cell { -fx-text-fill: " + dropItemFg + "; }\n" +
-            ".combo-box:hover .arrow-button .arrow, .dialog-pane .combo-box:hover .arrow-button .arrow { -fx-background-color: " + dropItemFg + "; }\n" +
+            ".combo-box:hover > .list-cell, .combo-box:hover .list-cell, .dialog-pane .combo-box:hover > .list-cell { -fx-text-fill: " + hexDropItemFg + "; }\n" +
+            ".combo-box:hover .arrow-button .arrow, .dialog-pane .combo-box:hover .arrow-button .arrow { -fx-background-color: " + hexDropItemFg + "; }\n" +
+            ".combo-box:hover .arrow-button .arrow.codicon-arrow, .dialog-pane .combo-box:hover .arrow-button .arrow.codicon-arrow { -fx-text-fill: " + hexDropItemFg + "; }\n" +
             ".combo-box:focused, .dialog-pane .combo-box:focused { -fx-border-color: " + hexComboBorder + "; }\n" +
             ".combo-box:disabled, .dialog-pane .combo-box:disabled { -fx-opacity: 0.5; }\n" +
-            ".text-field { -fx-background-color: " + rgbaSearchBg + "; -fx-text-fill: " + hexSearchFg + "; -fx-border-color: " + hexSearchBorder + "; -fx-prompt-text-fill: "+ hexColorPickerFg +";}\n" +
+            ".text-field { -fx-background-color: " + rgbaSearchBg + "; -fx-text-fill: " + hexSearchFg + "; -fx-border-color: " + hexSearchBorder + "; -fx-prompt-text-fill: " + rgbaSearchPrompt + "; }\n" +
             ".text-field:hover { -fx-background-color: " + hexSearchHoverBg + "; }\n" +
             ".text-field:focused { -fx-background-color: " + hexSearchActiveBg + "; -fx-border-color: " + hexSearchActiveBorder + "; }\n" +
             ".scroll-pane { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; -fx-border-color: transparent; }\n" +
@@ -608,6 +613,10 @@ public final class ThemeApplicator {
                 ".combo-box-popup .list-view .list-cell, .dialog-pane .combo-box-popup .list-view .list-cell { -fx-text-fill: " + hexDropItemFg + "; -fx-background-color: " + hexDropHoverBg + "; -fx-padding: 6px 12px; -fx-background-insets: 1px 0px 1px 0px; }\n" +
                 ".combo-box-popup .list-view .list-cell:hover, .dialog-pane .combo-box-popup .list-view .list-cell:hover { -fx-background-color: " + rgbaDropItemHoverBg + "; -fx-text-fill: " + hexDropHoverFg + "; -fx-background-insets: 1px 0px 1px 0px; }\n" +
                 ".combo-box-popup .list-view .list-cell:selected, .dialog-pane .combo-box-popup .list-view .list-cell:selected { -fx-background-color: " + rgbaDropItemHoverBg + "; -fx-text-fill: " + hexDropHoverFg + "; -fx-background-insets: 1px 0px 1px 0px; }\n" +
+            ".searchable-combo-popup { -fx-background-color: " + hexDropListBg + "; -fx-border-color: " + hexDropListBorder + "; -fx-border-width: 1px; -fx-border-radius: 4px; -fx-background-radius: 4px; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.5), 10, 0, 0, 4); -fx-padding: 8px; }\n" +
+            ".searchable-combo-popup .search-input { -fx-background-color: " + rgbaSearchBg + "; -fx-text-fill: " + hexSearchFg + "; -fx-border-color: " + hexSearchBorder + "; -fx-border-radius: 4px; -fx-background-radius: 4px; -fx-padding: 6px 10px; -fx-font-size: 12px; }\n" +
+            ".searchable-combo-popup .search-input:focused { -fx-background-color: " + hexSearchActiveBg + "; -fx-border-color: " + hexSearchActiveBorder + "; }\n" +
+            ".searchable-combo-popup .no-matches-label { -fx-text-fill: " + hexCardsItemSub + "; -fx-font-size: 12px; -fx-padding: 12px; -fx-alignment: center; }\n" +
             ".combo-box-popup .list-view .scroll-bar { -fx-background-color: transparent; }\n" +
             ".combo-box-popup .list-view .scroll-bar:horizontal { -fx-pref-height: 8px; -fx-max-height: 8px; }\n" +
             ".combo-box-popup .list-view .scroll-bar:vertical { -fx-pref-width: 13px; -fx-max-width: 13px; -fx-padding: 0 0 0 5px; }\n" +
@@ -700,7 +709,7 @@ public final class ThemeApplicator {
             ".dialog-pane .dialog-header-title { -fx-text-fill: " + hexDialogHeaderFg + "; -fx-font-size: 14px; -fx-font-weight: bold; -fx-padding: 10px 0 10px 0; }\n" +
             ".dialog-pane .label { -fx-text-fill: " + hexLabelFg + "; }\n" +
             ".dialog-pane .button-bar { -fx-padding: 10px 15px; }\n" +
-            ".dialog-pane .text-field, .dialog-pane .text-area, .dialog-pane .password-field { -fx-background-color: " + hexInputBorder + "; -fx-text-fill: " + hexInputFg + "; -fx-border-color: " + hexInputBorder + "; }\n" +
+            ".dialog-pane .text-field, .dialog-pane .text-area, .dialog-pane .password-field { -fx-background-color: " + hexInputBorder + "; -fx-text-fill: " + hexInputFg + "; -fx-border-color: " + hexInputBorder + "; -fx-prompt-text-fill: " + rgbaInputPrompt + "; }\n" +
             ".dialog-pane .text-area .content, .dialog-pane .text-area:focused .content { -fx-background-color: transparent; -fx-text-fill: " + hexInputFg + "; }\n" +
             ".dialog-pane .text-field:disabled, .dialog-pane .text-area:disabled, .dialog-pane .password-field:disabled { -fx-opacity: 0.5; }\n" +
             ".dialog-pane .radio-button { -fx-text-fill: " + hexLabelFg + "; }\n" +
