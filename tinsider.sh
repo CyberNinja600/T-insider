@@ -110,14 +110,31 @@ fi
 # Ensure maven wrapper is executable
 chmod +x "${SCRIPT_DIR}/mvnw"
 
-echo "[INFO] Executing application via Maven Wrapper..."
+echo "[INFO] Executing headless backend via Maven Wrapper..."
 cd "$SCRIPT_DIR"
 mkdir -p "${SCRIPT_DIR}/logs"
 
-if [ "$1" = "-b" ] || [ "$1" = "--background" ] || [ "$1" = "-hidden" ]; then
-    echo "[INFO] Launching T-Insider in the background. Terminal will close..."
-    nohup ./mvnw clean compile javafx:run >/dev/null 2>&1 &
-    exit 0
-else
-    ./mvnw clean compile javafx:run 2>&1 | tee "${SCRIPT_DIR}/logs/start.log"
+# Start backend in background if not already running
+if ! nc -z 127.0.0.1 8765 >/dev/null 2>&1; then
+    nohup ./mvnw compile exec:java > "${SCRIPT_DIR}/logs/backend.log" 2>&1 &
+    echo "[INFO] Waiting for backend server on http://localhost:8765..."
+    for i in {1..30}; do
+        if nc -z 127.0.0.1 8765 >/dev/null 2>&1; then
+            break
+        fi
+        sleep 0.5
+    done
+fi
+
+echo "[INFO] Launching Chromium UI..."
+if [ -d "${SCRIPT_DIR}/node_modules/electron" ]; then
+    npx electron "${SCRIPT_DIR}/electron/main.cjs" &
+elif command -v google-chrome >/dev/null 2>&1; then
+    google-chrome --app="http://localhost:8765" &
+elif command -v chromium >/dev/null 2>&1; then
+    chromium --app="http://localhost:8765" &
+elif command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "http://localhost:8765" &
+elif command -v open >/dev/null 2>&1; then
+    open "http://localhost:8765" &
 fi

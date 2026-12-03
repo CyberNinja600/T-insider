@@ -1,0 +1,195 @@
+import React, { useState, useEffect } from 'react';
+import { WordHighlight, HighlightPackage } from '../../types/models';
+import { Codicon } from '../common/Codicon';
+
+interface HighlightModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (highlight: WordHighlight) => void;
+  packages: HighlightPackage[];
+  initialHighlight?: WordHighlight | null;
+}
+
+const PRESET_COLORS = [
+  '#E64D4D', // Red / Error
+  '#FFFF00', // Yellow / Warn
+  '#00FF00', // Green / Success
+  '#00ADB5', // Cyan / Accent
+  '#61AFEF', // Blue / Debug
+  '#C678DD', // Purple / Trace
+  '#FFB366', // Orange
+  '#E5C07B', // Gold
+];
+
+export const HighlightModal: React.FC<HighlightModalProps> = ({
+  isOpen,
+  onClose,
+  onSave,
+  packages,
+  initialHighlight,
+}) => {
+  const [name, setName] = useState('');
+  const [word, setWord] = useState('');
+  const [colorHex, setColorHex] = useState('#E64D4D');
+  const [regex, setRegex] = useState(false);
+  const [caseInsensitive, setCaseInsensitive] = useState(true);
+  const [packageId, setPackageId] = useState('');
+
+  useEffect(() => {
+    if (initialHighlight) {
+      setName(initialHighlight.name || '');
+      setWord(initialHighlight.word || '');
+      setColorHex(initialHighlight.colorHex || '#E64D4D');
+      setRegex(initialHighlight.regex || false);
+      setCaseInsensitive(initialHighlight.caseInsensitive ?? true);
+      setPackageId(initialHighlight.packageId || '');
+    } else {
+      setName('');
+      setWord('');
+      setColorHex('#E64D4D');
+      setRegex(false);
+      setCaseInsensitive(true);
+      setPackageId(packages[0]?.id || '');
+    }
+  }, [initialHighlight, isOpen, packages]);
+
+  if (!isOpen) return null;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!word.trim()) return;
+
+    onSave({
+      id: initialHighlight?.id || '',
+      name: name.trim() || undefined,
+      word: word.trim(),
+      colorHex: colorHex.toUpperCase(),
+      regex,
+      caseInsensitive,
+      packageId: packageId || undefined,
+    });
+    onClose();
+  };
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 'bold' }}>
+            <span
+              style={{
+                width: 14,
+                height: 14,
+                borderRadius: 7,
+                backgroundColor: colorHex,
+                display: 'inline-block',
+              }}
+            />
+            <span>{initialHighlight ? 'Edit Highlight Rule' : 'New Highlight Rule'}</span>
+          </div>
+          <button className="title-btn-close" onClick={onClose} style={{ width: 28, height: 28 }}>
+            <Codicon name="close" size={12} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className="modal-body">
+            <div className="form-group">
+              <label>Rule Name (Optional)</label>
+              <input
+                type="text"
+                placeholder="e.g. Error logs, IP addresses"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+
+            <div className="form-group">
+              <label>Match Pattern / Word *</label>
+              <input
+                type="text"
+                required
+                style={{ fontFamily: 'var(--font-mono)' }}
+                placeholder="e.g. ERROR or \d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}"
+                value={word}
+                onChange={(e) => setWord(e.target.value)}
+              />
+            </div>
+
+            <div className="form-group">
+              <label>Highlight Color</label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <input
+                  type="color"
+                  value={colorHex}
+                  onChange={(e) => setColorHex(e.target.value)}
+                  style={{ width: 40, height: 32, padding: 2, cursor: 'pointer' }}
+                />
+                <input
+                  type="text"
+                  value={colorHex}
+                  onChange={(e) => setColorHex(e.target.value)}
+                  style={{ width: 100, fontFamily: 'var(--font-mono)' }}
+                />
+                <div style={{ display: 'flex', gap: 4 }}>
+                  {PRESET_COLORS.map((c) => (
+                    <span
+                      key={c}
+                      onClick={() => setColorHex(c)}
+                      style={{
+                        width: 18,
+                        height: 18,
+                        borderRadius: 3,
+                        backgroundColor: c,
+                        cursor: 'pointer',
+                        border: colorHex.toUpperCase() === c ? '2px solid white' : '1px solid rgba(255,255,255,0.2)',
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 20, margin: '14px 0' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 12 }}>
+                <input type="checkbox" checked={regex} onChange={(e) => setRegex(e.target.checked)} />
+                <span>Regular Expression (Regex)</span>
+              </label>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 12 }}>
+                <input
+                  type="checkbox"
+                  checked={caseInsensitive}
+                  onChange={(e) => setCaseInsensitive(e.target.checked)}
+                />
+                <span>Case-Insensitive</span>
+              </label>
+            </div>
+
+            <div className="form-group">
+              <label>Highlight Package</label>
+              <select value={packageId} onChange={(e) => setPackageId(e.target.value)}>
+                <option value="">Default Package</option>
+                {packages.map((pkg) => (
+                  <option key={pkg.id} value={pkg.id}>
+                    {pkg.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="modal-footer">
+            <button type="button" className="button" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className="button btn-primary">
+              Save Rule
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+

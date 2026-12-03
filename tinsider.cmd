@@ -111,21 +111,59 @@ if not "%1"=="-show" if not "%1"=="-preloader" (
 
 :RUN_APP
 if defined TINSIDER_LOADER_PROGRESS_FILE powershell -NoProfile -Command "[System.IO.File]::WriteAllText($env:TINSIDER_LOADER_PROGRESS_FILE, '85|Starting application')"
-echo [INFO] Executing application via Maven Wrapper...
 if not exist "%~dp0logs" mkdir "%~dp0logs"
-if "%1"=="-hidden" goto :RUN_APP_HIDDEN
-if "%1"=="-preloader" goto :RUN_APP_HIDDEN
-call "%~dp0mvnw.cmd" clean compile javafx:run 2>&1 | powershell -NoProfile -Command "$writer = [System.IO.StreamWriter]::new('%~dp0logs\start.log', $false); $writer.AutoFlush = $true; $input | ForEach-Object { $_; $writer.WriteLine($_) }; $writer.Close()"
-goto :RUN_APP_COMPLETE
 
-:RUN_APP_HIDDEN
-call "%~dp0mvnw.cmd" clean compile javafx:run > "%~dp0logs\start.log" 2>&1
+:: Check and build frontend if needed
+where npm >nul 2>&1
+if !ERRORLEVEL! equ 0 (
+    if not exist "%~dp0frontend\dist" (
+        echo [INFO] Building Chromium HTML/CSS frontend...
+        cd "%~dp0frontend"
+        if not exist "%~dp0frontend\node_modules" call npm install
+        call npm run build
+        cd "%~dp0"
+    )
+)
+
+echo [INFO] Executing headless backend via Maven Wrapper...
+
+:: Terminate any stale backend process on port 8765 to ensure latest code is running
+powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 8765 -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }" >nul 2>&1
+
+:: Start backend in background using Maven Wrapper
+start "T-Insider Backend Daemon" /B cmd.exe /c ""%~dp0mvnw.cmd" compile exec:java > "%~dp0logs\backend.log" 2>&1"
+
+:: Wait up to 25 seconds for backend port 8765 to become available
+echo [INFO] Waiting for backend server on http://localhost:8765...
+powershell -NoProfile -Command "$start = Get-Date; while (((Get-Date) - $start).TotalSeconds -lt 25) { try { $t = New-Object System.Net.Sockets.TcpClient; $t.Connect('127.0.0.1', 8765); $t.Close(); exit 0 } catch { Start-Sleep -Milliseconds 400 } }; exit 1"
+
+:LAUNCH_CHROMIUM
+if defined TINSIDER_LOADER_PROGRESS_FILE powershell -NoProfile -Command "[System.IO.File]::WriteAllText($env:TINSIDER_LOADER_PROGRESS_FILE, '100|Ready')"
+echo [INFO] Launching Chromium UI...
+
+:: 1. If electron installed, launch via electron
+if exist "%~dp0node_modules\electron" (
+    start "" npx electron "%~dp0electron\main.cjs"
+    goto :RUN_APP_COMPLETE
+)
+
+:: 2. Launch in Edge App Mode (Chromium)
+where msedge >nul 2>&1
+if %ERRORLEVEL% equ 0 (
+    start msedge.exe --app="http://localhost:8765" --window-size=1320,840
+    goto :RUN_APP_COMPLETE
+)
+
+:: 3. Launch in Chrome App Mode (Chromium)
+where chrome >nul 2>&1
+if %ERRORLEVEL% equ 0 (
+    start chrome.exe --app="http://localhost:8765" --window-size=1320,840
+    goto :RUN_APP_COMPLETE
+)
+
+:: 4. Fallback to default browser
+start http://localhost:8765
 
 :RUN_APP_COMPLETE
-if %ERRORLEVEL% neq 0 (
-    echo.
-    echo [ERROR] Application execution failed!
-    if "%1"=="-preloader" exit /b 1
-    pause
-)
+exit /b 0
 

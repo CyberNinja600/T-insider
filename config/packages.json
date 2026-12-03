@@ -1,0 +1,38 @@
+[
+  {
+    "id": "255fb387-1be2-4d69-a8ce-07cdedeebec9",
+    "name": "DEV"
+  },
+  {
+    "id": "8053125a-a3ea-4f25-8f85-b997718a3e64",
+    "name": "QA06"
+  },
+  {
+    "id": "ce93df97-dced-45d3-b1c4-d418e0df8b46",
+    "name": "QA03"
+  },
+  {
+    "id": "09ca4e92-5cca-47d3-8eee-3a4c920a405f",
+    "name": "[QAAGG03]"
+  },
+  {
+    "id": "1ce0ed2a-3b65-4a9f-88e4-959c2740fd23",
+    "name": "QA01"
+  },
+  {
+    "id": "4f370c54-5305-4559-ae27-46a84cd63a27",
+    "name": "UC-ARCHIVE"
+  },
+  {
+    "id": "9e4fcadf-a0be-4b01-b0e6-b51cf5304a77",
+    "name": "Knowledge Base"
+  },
+  {
+    "id": "3d0e958a-f34f-4aea-b6f7-1999008e873c",
+    "name": "Chat-Agent"
+  },
+  {
+    "id": "6122935a-81db-4682-973d-c9c56b43db1e",
+    "name": "Alert App"
+  }
+]

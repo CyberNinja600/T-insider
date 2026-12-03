@@ -1,6 +1,5 @@
 package com.tinsider.config;
 
-import com.jediterm.core.Color;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -80,5 +79,102 @@ public class ThemeManager {
         }
 
         return theme;
+    }
+
+    public static File resolveThemesDir() {
+        String env = System.getenv("TINSIDER_THEMES_DIR");
+        if (env != null && !env.isEmpty()) {
+            File p = new File(env);
+            if (p.exists() && p.isDirectory()) return p;
+        }
+
+        // 1. Direct "themes"
+        File cwdThemes = new File("themes");
+        if (cwdThemes.exists() && cwdThemes.isDirectory()) {
+            return cwdThemes;
+        }
+
+        // 2. Parent directory
+        File parentThemes = new File("../themes");
+        if (parentThemes.exists() && parentThemes.isDirectory()) {
+            return parentThemes;
+        }
+
+        // 3. User directory
+        String userDir = System.getProperty("user.dir", ".");
+        File userThemes = new File(userDir, "themes");
+        if (userThemes.exists() && userThemes.isDirectory()) {
+            return userThemes;
+        }
+
+        // 4. Code source protection domain
+        try {
+            File codeSource = new File(ThemeManager.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            File dir = codeSource.isDirectory() ? codeSource : codeSource.getParentFile();
+            while (dir != null) {
+                File candidate = new File(dir, "themes");
+                if (candidate.exists() && candidate.isDirectory()) {
+                    return candidate;
+                }
+                dir = dir.getParentFile();
+            }
+        } catch (Exception ignored) {}
+
+        return cwdThemes;
+    }
+
+    public static java.util.List<TerminalTheme> loadAllThemes() {
+        java.util.List<TerminalTheme> list = new java.util.ArrayList<>();
+        File themesDir = resolveThemesDir();
+        if (themesDir != null && themesDir.exists() && themesDir.isDirectory()) {
+            File[] files = themesDir.listFiles((dir, name) -> name.toLowerCase().endsWith(".terminal"));
+            if (files != null) {
+                java.util.Arrays.sort(files, java.util.Comparator.comparing(File::getName));
+                for (File f : files) {
+                    try {
+                        TerminalTheme t = loadThemeFromFile(f);
+                        if (t != null) {
+                            list.add(t);
+                        }
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+            }
+        }
+
+        // Always include default space blue
+        list.add(0, new TerminalTheme("Default Space Blue",
+                new Color(9, 15, 34),
+                new Color(226, 232, 240),
+                new Color(0, 173, 181),
+                new Color(22, 27, 48)));
+
+        return list;
+    }
+
+    public static Map<String, Object> toMap(TerminalTheme theme) {
+        Map<String, Object> map = new HashMap<>();
+        map.put("name", theme.getName());
+        map.put("background", theme.getBackgroundColor().toHex());
+        map.put("foreground", theme.getTextColor().toHex());
+        map.put("cursor", theme.getCursorColor().toHex());
+        map.put("selection", theme.getSelectionColor().toHex());
+
+        java.util.List<String> ansi = new java.util.ArrayList<>();
+        for (int i = 0; i < 16; i++) {
+            ansi.add(theme.getAnsiColor(i).toHex());
+        }
+        map.put("ansiColors", ansi);
+
+        Map<String, String> colorsMap = new HashMap<>();
+        for (Map.Entry<String, Color> entry : theme.getColorsMap().entrySet()) {
+            if (entry.getValue() != null) {
+                colorsMap.put(entry.getKey(), entry.getValue().toHex());
+            }
+        }
+        map.put("colors", colorsMap);
+
+        return map;
     }
 }

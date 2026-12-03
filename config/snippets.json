@@ -1,0 +1,223 @@
+[
+  {
+    "id": "8318e4cf-483e-4a6a-b18b-20d3a4871d11",
+    "title": "QA06 grep finder",
+    "code": "ssh bdqa06app01 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 | grep  -B 10 -A 5 --color\u003dalways -Eia \u0027logincmd\u0027 \u0026 \nssh bdqa06app02 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 | grep -B 10 -A 5 --color\u003dalways -Eia \u0027logincmd\u0027 \u0026 \nssh bdqa06app03 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 | grep -B 10 -A 5 --color\u003dalways -Eia \u0027logincmd\u0027 \u0026 \nwait",
+    "packageId": "8053125a-a3ea-4f25-8f85-b997718a3e64"
+  },
+  {
+    "id": "179eeed4-ea3a-4b88-a6b9-809c96e15e82",
+    "title": "find\u003d\"custom\";QA03",
+    "code": "ssh bdqa03app01 \u0027tail -f ../../logs/therap.qa03app01wl01.log\u0027 | grep --color\u003dalways -Eia \"$find\"\u0026\nssh bdqa03app01 \u0027tail -f ../../logs/therap.qa03app01wl02.log\u0027 | grep --color\u003dalways -Eia \"$find\"\u0026 \nssh bdqa03app02 \u0027tail -f ../../logs/therap.qa03app02wl01.log\u0027 | grep --color\u003dalways -Eia \"$find\"\u0026\nssh bdqa03app02 \u0027tail -f ../../logs/therap.qa03app02wl02.log\u0027 | grep --color\u003dalways -Eia \"$find\"\u0026\nssh bdqa03app03 \u0027tail -f ../../logs/therap.qa03app03wl01.log\u0027 | grep --color\u003dalways -Eia \"$find\"\u0026 \nssh bdqa03app03 \u0027tail -f ../../logs/therap.qa03app03wl02.log\u0027 | grep --color\u003dalways -Eia \"$find\"\u0026 \n    wait",
+    "packageId": "ce93df97-dced-45d3-b1c4-d418e0df8b46"
+  },
+  {
+    "id": "42047d30-65a5-4a7e-a397-6100519a6d61",
+    "title": "User Context All",
+    "code": "\"    ssh bdqa03app01 \u0027tail -f ../../logs/user-context/app/user-context.log\u0027 \u0026\n    ssh bdqa03app01 \u0027tail -f ../../logs/user-context/app/user-context.log\u0027 \u0026 \n    ssh bdqa03app02 \u0027tail -f ../../logs/user-context/app/user-context.log\u0027 \u0026\n    ssh bdqa03app02 \u0027tail -f ../../logs/user-context/app/user-context.log\u0027 \u0026 \n    ssh bdqa03app03 \u0027tail -f ../../logs/user-context/app/user-context.log\u0027 \u0026 \n    ssh bdqa03app03 \u0027tail -f ../../logs/user-context/app/user-context.log\u0027 \u0026 \n    wait\n\"",
+    "packageId": "ce93df97-dced-45d3-b1c4-d418e0df8b46"
+  },
+  {
+    "id": "ab119c9f-56f3-45c5-8f02-165e42f81267",
+    "title": "Auth all",
+    "code": "ssh -t sqa@ops01-bd.therapbd.net \"\n    ssh bdqa03app01 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 \u0026 \n    ssh bdqa03app02 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 \u0026 \n    ssh bdqa03app03 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 \u0026 \n    wait\n\"",
+    "packageId": "ce93df97-dced-45d3-b1c4-d418e0df8b46"
+  },
+  {
+    "id": "dc80fb49-a09e-49e3-8aa7-db245ae813ed",
+    "title": "Suite All",
+    "code": "ssh -t sqa@ops01-bd.therapbd.net \"\n    ssh bdqa03app01 \u0027tail -f ../../logs/therap.qa03app01wl01.log\u0027 \u0026\n    ssh bdqa03app01 \u0027tail -f ../../logs/therap.qa03app01wl02.log\u0027 \u0026 \n    ssh bdqa03app02 \u0027tail -f ../../logs/therap.qa03app02wl01.log\u0027 \u0026\n    ssh bdqa03app02 \u0027tail -f ../../logs/therap.qa03app02wl02.log\u0027 \u0026\n    ssh bdqa03app03 \u0027tail -f ../../logs/therap.qa03app03wl01.log\u0027 \u0026\n    ssh bdqa03app03 \u0027tail -f ../../logs/therap.qa03app03wl02.log\u0027 \u0026 \n    wait\n\"",
+    "packageId": "ce93df97-dced-45d3-b1c4-d418e0df8b46"
+  },
+  {
+    "id": "cd826690-b446-4608-aba8-f87a538441fc",
+    "title": "Suite grep",
+    "code": "ssh -t sqa@ops01-bd.therapbd.net \"\n    ssh bdqa03app01 \u0027tail -f ../../logs/therap.qa03app01wl01.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026\n    ssh bdqa03app01 \u0027tail -f ../../logs/therap.qa03app01wl02.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026 \n    ssh bdqa03app02 \u0027tail -f ../../logs/therap.qa03app02wl01.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026\n    ssh bdqa03app02 \u0027tail -f ../../logs/therap.qa03app02wl02.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026 \n    ssh bdqa03app03 \u0027tail -f ../../logs/therap.qa03app03wl01.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026 \n    ssh bdqa03app03 \u0027tail -f ../../logs/therap.qa03app03wl02.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026 \n    wait\n\"",
+    "packageId": "ce93df97-dced-45d3-b1c4-d418e0df8b46"
+  },
+  {
+    "id": "f70467f0-b195-4905-b2ba-425c77508472",
+    "title": "User Context grep",
+    "code": "ssh -t sqa@ops01-bd.therapbd.net \"\n    ssh bdqa03app01 \u0027tail -f ../../logs/user-context/app/user-context.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026\n    ssh bdqa03app01 \u0027tail -f ../../logs/user-context/app/user-context.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026 \n    ssh bdqa03app02 \u0027tail -f ../../logs/user-context/app/user-context.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026\n    ssh bdqa03app02 \u0027tail -f ../../logs/user-context/app/user-context.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026 \n    ssh bdqa03app03 \u0027tail -f ../../logs/user-context/app/user-context.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026 \n    ssh bdqa03app03 \u0027tail -f ../../logs/user-context/app/user-context.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026 \n    wait\"\n",
+    "packageId": "ce93df97-dced-45d3-b1c4-d418e0df8b46"
+  },
+  {
+    "id": "6d42cc0b-3430-44be-93d0-cc6662465ff6",
+    "title": "Auth grep",
+    "code": "ssh -t sqa@ops01-bd.therapbd.net \"\n    ssh bdqa03app01 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027 \u0026 \n    ssh bdqa03app02 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027 \u0026 \n    ssh bdqa03app03 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027 \n    wait\n\"",
+    "packageId": "ce93df97-dced-45d3-b1c4-d418e0df8b46"
+  },
+  {
+    "id": "ce384098-f69b-4c0b-a1a7-53d0d931929c",
+    "title": "Agg grep",
+    "code": "ssh bdagg03app01 \u0027tail -f ../../logs/app_logs/aggregator.bdagg03app01.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027 \u0026  \nssh bdagg03app02 \u0027tail -f ../../logs/app_logs/aggregator.bdagg03app02.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027 \u0026 \nwait",
+    "packageId": "09ca4e92-5cca-47d3-8eee-3a4c920a405f"
+  },
+  {
+    "id": "d9504241-949f-45bb-adc5-54cc3986ccbe",
+    "title": "Grep auth",
+    "code": "tail -f ../../logs/auth-suite/app/auth-server.log |   grep --color\u003dalways -Eia \u0027warn|error\u0027",
+    "packageId": "255fb387-1be2-4d69-a8ce-07cdedeebec9"
+  },
+  {
+    "id": "7e2b602d-756e-4313-9da7-c025a76b1d5a",
+    "title": "All auth",
+    "code": "tail -f ../../logs/auth-suite/app/auth-server.log ",
+    "packageId": "255fb387-1be2-4d69-a8ce-07cdedeebec9"
+  },
+  {
+    "id": "55960ac5-6b45-4ffc-ae72-42d07025b1c7",
+    "title": "standalone",
+    "code": "standalone"
+  },
+  {
+    "id": "e37576d0-7541-4098-8afb-4fc6a85593f2",
+    "title": "Report Grep",
+    "code": "tail -f /logs/reports/app/report-server.log | grep --color\u003dalways -Eia \u0027warn|error\u0027",
+    "packageId": "255fb387-1be2-4d69-a8ce-07cdedeebec9"
+  },
+  {
+    "id": "be18bbcf-989f-4d34-8888-af8287d1377f",
+    "title": "Report",
+    "code": "tail -f /logs/reports/app/report-server.log ",
+    "packageId": "255fb387-1be2-4d69-a8ce-07cdedeebec9"
+  },
+  {
+    "id": "cd2cb8a7-8a5e-4959-b265-60800ffd4a7b",
+    "title": "Auth",
+    "code": "ssh -t sqa@ops01-bd.therapbd.net \"\n    ssh bdqa01app01 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 \u0026 \n    ssh bdqa01app02 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 \u0026 \n    ssh bdqa01app03 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 \u0026 \n    wait\n\"",
+    "packageId": "1ce0ed2a-3b65-4a9f-88e4-959c2740fd23"
+  },
+  {
+    "id": "cc420543-bf6e-41ec-b26c-a6ceeae3b167",
+    "title": "Auth grep",
+    "code": "ssh -t sqa@ops01-bd.therapbd.net \"\n    ssh bdqa01app01 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027 \u0026 \n    ssh bdqa01app02 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027 \u0026 \n    ssh bdqa01app03 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027 \u0026 \n    wait\n\"",
+    "packageId": "1ce0ed2a-3b65-4a9f-88e4-959c2740fd23"
+  },
+  {
+    "id": "0577dbc6-709d-4f6f-af79-42d341f9f207",
+    "title": "Suite",
+    "code": "ssh -t sqa@ops01-bd.therapbd.net \"\n    ssh bdqa01app01 \u0027tail -f ../../logs/therap.qa01app01wl01.log\u0027 \u0026\n    ssh bdqa01app01 \u0027tail -f ../../logs/therap.qa01app01wl02.log\u0027 \u0026 \n    ssh bdqa01app01 \u0027tail -f ../../logs/therap.qa01app01wl03.log\u0027 \u0026     \n    ssh bdqa01app02 \u0027tail -f ../../logs/therap.qa01app02wl01.log\u0027 \u0026\n    ssh bdqa01app02 \u0027tail -f ../../logs/therap.qa01app02wl02.log\u0027 \u0026\n    ssh bdqa01app02 \u0027tail -f ../../logs/therap.qa01app02wl03.log\u0027 \u0026\n    ssh bdqa01app03 \u0027tail -f ../../logs/therap.qa01app03wl01.log\u0027 \u0026\n    ssh bdqa01app03 \u0027tail -f ../../logs/therap.qa01app03wl02.log\u0027 \u0026 \n    ssh bdqa01app03 \u0027tail -f ../../logs/therap.qa01app03wl03.log\u0027 \u0026\n    wait\n\"",
+    "packageId": "1ce0ed2a-3b65-4a9f-88e4-959c2740fd23"
+  },
+  {
+    "id": "4736aec2-dce3-4f32-b8b6-ba8fe1611920",
+    "title": "Suite grep",
+    "code": "ssh -t sqa@ops01-bd.therapbd.net \"\n    ssh bdqa01app01 \u0027tail -f ../../logs/therap.qa01app01wl01.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026\n    ssh bdqa01app01 \u0027tail -f ../../logs/therap.qa01app01wl02.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026 \n    ssh bdqa01app01 \u0027tail -f ../../logs/therap.qa01app01wl03.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026\n    ssh bdqa01app02 \u0027tail -f ../../logs/therap.qa01app02wl01.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026\n    ssh bdqa01app02 \u0027tail -f ../../logs/therap.qa01app02wl02.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026\n    ssh bdqa01app02 \u0027tail -f ../../logs/therap.qa01app02wl03.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026 \n    ssh bdqa01app03 \u0027tail -f ../../logs/therap.qa01app03wl01.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026 \n    ssh bdqa01app03 \u0027tail -f ../../logs/therap.qa01app03wl02.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026 \n    ssh bdqa01app03 \u0027tail -f ../../logs/therap.qa01app03wl03.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026 \n    wait\n\"",
+    "packageId": "1ce0ed2a-3b65-4a9f-88e4-959c2740fd23"
+  },
+  {
+    "id": "24509009-f985-435d-841a-d6cdc3f3616c",
+    "title": "suite grep",
+    "code": "    ssh bdqa06app01 \u0027tail -f ../../logs/therap.qa06app01wl01.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026\n    ssh bdqa06app01 \u0027tail -f ../../logs/therap.qa06app01wl02.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026\n    ssh bdqa06app02 \u0027tail -f ../../logs/therap.qa06app02wl01.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026\n    ssh bdqa06app02 \u0027tail -f ../../logs/therap.qa06app02wl02.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026\n    ssh bdqa06app03 \u0027tail -f ../../logs/therap.qa06app03wl01.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026\n    ssh bdqa06app03 \u0027tail -f ../../logs/therap.qa06app03wl02.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027\u0026\n    wait",
+    "packageId": "8053125a-a3ea-4f25-8f85-b997718a3e64"
+  },
+  {
+    "id": "be69cf0a-20d4-4d3e-a5e3-f5476c0a29d5",
+    "title": "Grep Provider Code",
+    "code": "ssh bdqa06app01 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 | grep --color\u003dalways -Eia \u0027RPTEST01-AB|SOS01-AB|CM01-AB|SQA-TH|DDSN-SC|REG2-RR|SOP1-RR|SOP1REG1-RR|PR0-TC|PR1-TC|PR2-TC|PR3-TC|PR4-TC|PR5-TC|PR6-TC|PR7-TC|PR8-TC|CM1-TC|CM2-TC|CM3-TC|CM4-TC|CM5-TC|CM6-TC|CM7-TC|CM8-TC|CM9-TC|CM10-TC|CM11-TC|CM12-TC|CM13-TC|CM14-TC|CM15-TC|SOS1-TC|SOS2-TC|ROS1-TC|ROS2-TC|COS1-TC|COS2-TC|POS1-TC|POS2-TC|POS3-TC|POS4-TC|BDPR1-TC|BDPR2-TC|DDD-NE|P1-IH|SOP1-IH|CM1-IH|CM2-IH|CM3-IH|P2-IH|P3-IH|P4-IH|SOP2-IH|SOP3-IH|P1-IH|SOP1-IH|CM1-IH|CM2-IH|CM3-IH|P2-IH|P3-IH|P4-IH|SOP2-IH|SOP3-IH|POP-IH|COP-IH|ROP-IH|POP-IH|COP-IH|ROP-IH|REG1-SS|SOP1-SS|CM1-SS\u0027 \u0026 \nssh bdqa06app02 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 | grep --color\u003dalways -Eia \u0027RPTEST01-AB|SOS01-AB|CM01-AB|SQA-TH|DDSN-SC|REG2-RR|SOP1-RR|SOP1REG1-RR|PR0-TC|PR1-TC|PR2-TC|PR3-TC|PR4-TC|PR5-TC|PR6-TC|PR7-TC|PR8-TC|CM1-TC|CM2-TC|CM3-TC|CM4-TC|CM5-TC|CM6-TC|CM7-TC|CM8-TC|CM9-TC|CM10-TC|CM11-TC|CM12-TC|CM13-TC|CM14-TC|CM15-TC|SOS1-TC|SOS2-TC|ROS1-TC|ROS2-TC|COS1-TC|COS2-TC|POS1-TC|POS2-TC|POS3-TC|POS4-TC|BDPR1-TC|BDPR2-TC|DDD-NE|P1-IH|SOP1-IH|CM1-IH|CM2-IH|CM3-IH|P2-IH|P3-IH|P4-IH|SOP2-IH|SOP3-IH|P1-IH|SOP1-IH|CM1-IH|CM2-IH|CM3-IH|P2-IH|P3-IH|P4-IH|SOP2-IH|SOP3-IH|POP-IH|COP-IH|ROP-IH|POP-IH|COP-IH|ROP-IH|REG1-SS|SOP1-SS|CM1-SS\u0027 \u0026 \nssh bdqa06app03 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 | grep --color\u003dalways -Eia \u0027RPTEST01-AB|SOS01-AB|CM01-AB|SQA-TH|DDSN-SC|REG2-RR|SOP1-RR|SOP1REG1-RR|PR0-TC|PR1-TC|PR2-TC|PR3-TC|PR4-TC|PR5-TC|PR6-TC|PR7-TC|PR8-TC|CM1-TC|CM2-TC|CM3-TC|CM4-TC|CM5-TC|CM6-TC|CM7-TC|CM8-TC|CM9-TC|CM10-TC|CM11-TC|CM12-TC|CM13-TC|CM14-TC|CM15-TC|SOS1-TC|SOS2-TC|ROS1-TC|ROS2-TC|COS1-TC|COS2-TC|POS1-TC|POS2-TC|POS3-TC|POS4-TC|BDPR1-TC|BDPR2-TC|DDD-NE|P1-IH|SOP1-IH|CM1-IH|CM2-IH|CM3-IH|P2-IH|P3-IH|P4-IH|SOP2-IH|SOP3-IH|P1-IH|SOP1-IH|CM1-IH|CM2-IH|CM3-IH|P2-IH|P3-IH|P4-IH|SOP2-IH|SOP3-IH|POP-IH|COP-IH|ROP-IH|POP-IH|COP-IH|ROP-IH|REG1-SS|SOP1-SS|CM1-SS\u0027 \u0026 \nwait",
+    "packageId": "8053125a-a3ea-4f25-8f85-b997718a3e64"
+  },
+  {
+    "id": "153085d0-dc07-4216-88eb-39112b5f40e4",
+    "title": "auth",
+    "code": "ssh bdqa06app01 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 \u0026 \nssh bdqa06app02 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027  \u0026 \nssh bdqa06app03 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 \u0026 \nwait",
+    "packageId": "8053125a-a3ea-4f25-8f85-b997718a3e64"
+  },
+  {
+    "id": "ac315348-449d-48bd-9b89-7e048d477e09",
+    "title": "suite",
+    "code": "    ssh bdqa06app01 \u0027tail -f ../../logs/therap.qa06app01wl01.log\u0027 \u0026\n    ssh bdqa06app01 \u0027tail -f ../../logs/therap.qa06app01wl02.log\u0027 \u0026\n    ssh bdqa06app02 \u0027tail -f ../../logs/therap.qa06app02wl01.log\u0027 \u0026\n    ssh bdqa06app02 \u0027tail -f ../../logs/therap.qa06app02wl02.log\u0027 \u0026\n    ssh bdqa06app03 \u0027tail -f ../../logs/therap.qa06app03wl01.log\u0027 \u0026\n    ssh bdqa06app03 \u0027tail -f ../../logs/therap.qa06app03wl02.log\u0027 \u0026\n    wait",
+    "packageId": "8053125a-a3ea-4f25-8f85-b997718a3e64"
+  },
+  {
+    "id": "3189d8e5-f998-4066-9c54-8fcb9a3ee91e",
+    "title": "auth grep",
+    "code": "ssh bdqa06app01 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027 \u0026 \nssh bdqa06app02 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027 \u0026 \nssh bdqa06app03 \u0027tail -f ../../logs/auth_logs/auth-server.log\u0027 | grep --color\u003dalways -Eia \u0027warn|error\u0027 \u0026 \nwait",
+    "packageId": "8053125a-a3ea-4f25-8f85-b997718a3e64"
+  },
+  {
+    "id": "6dbc837c-0ce3-4f1b-bbb7-f64e9fac1bfb",
+    "title": "User Context Archive Checker",
+    "code": "zcat user-context.bdqa01app02-09-0*-2026.log.gz | awk \u0027\n  /WARN|ERROR/ {\n    if (match($0, /\\[[^]]+\\] (WARN|ERROR)/)) {\n      key \u003d substr($0, RSTART, RLENGTH)\n      if (!seen[key]++) {\n        print $0\n      }\n    }\n  }\u0027",
+    "packageId": "4f370c54-5305-4559-ae27-46a84cd63a27"
+  },
+  {
+    "id": "6ef5241f-509c-401e-bcbc-1b8e2d8944e0",
+    "title": "Suite",
+    "code": "tail -f /logs/suite/app/suite-AdminServer.log",
+    "packageId": "255fb387-1be2-4d69-a8ce-07cdedeebec9"
+  },
+  {
+    "id": "3b08bb9f-20dd-495d-aa35-a999e5d22542",
+    "title": "Suite Grep",
+    "code": "tail -f ../../logs/suite/app/suite-AdminServer.log | grep --line-buffered --color\u003dalways -Eia \u0027warn|error|email\u0027",
+    "packageId": "255fb387-1be2-4d69-a8ce-07cdedeebec9"
+  },
+  {
+    "id": "e63a03c0-dc3e-49ca-a77d-01912531ac91",
+    "title": "KB worker Grep",
+    "code": "tail -f /logs/tkb/worker/worker.log  | grep --color\u003dalways -Eia \u0027warn|error\u0027 ",
+    "packageId": "9e4fcadf-a0be-4b01-b0e6-b51cf5304a77"
+  },
+  {
+    "id": "cf87cab4-b5f7-4aa3-a159-f1bd193eb6c8",
+    "title": "KB worker",
+    "code": "tail -f /logs/tkb/worker/worker.log",
+    "packageId": "9e4fcadf-a0be-4b01-b0e6-b51cf5304a77"
+  },
+  {
+    "id": "ee0468e3-2306-4fde-8d45-5e6f6c3cff18",
+    "title": "KB mcp",
+    "code": "tail -f /logs/tkb/mcp/mcp.log",
+    "packageId": "9e4fcadf-a0be-4b01-b0e6-b51cf5304a77"
+  },
+  {
+    "id": "2906c09d-9c84-4992-bb79-277fe3ce3500",
+    "title": "KB mcp GREP",
+    "code": "tail -f /logs/tkb/mcp/mcp.log   | grep --color\u003dalways -Eia \u0027warn|error\u0027 ",
+    "packageId": "9e4fcadf-a0be-4b01-b0e6-b51cf5304a77"
+  },
+  {
+    "id": "869eff8e-064d-4976-981d-9a54d0ba6da9",
+    "title": "KB backend",
+    "code": "tail -f /logs/tkb/backend/backend.log",
+    "packageId": "9e4fcadf-a0be-4b01-b0e6-b51cf5304a77"
+  },
+  {
+    "id": "43363593-c7e7-41eb-9cd0-38a25f123e6f",
+    "title": "KB backend grep",
+    "code": "tail -f /logs/tkb/backend/backend.log   | grep --color\u003dalways -Eia \u0027warn|error\u0027 ",
+    "packageId": "9e4fcadf-a0be-4b01-b0e6-b51cf5304a77"
+  },
+  {
+    "id": "96ae34f1-0f28-4ca0-9ef8-b81c07a47ca5",
+    "title": "Chat Agent All",
+    "code": "tail -f /logs/chat-agent/app/chat-agent.log",
+    "packageId": "3d0e958a-f34f-4aea-b6f7-1999008e873c"
+  },
+  {
+    "id": "e23b6b9e-a9f4-4115-8e04-73f09c2c808c",
+    "title": "Chat agent grep",
+    "code": "tail -f /logs/chat-agent/app/chat-agent.log |  grep --color\u003dalways -Eia \u0027warn|error\u0027 ",
+    "packageId": "3d0e958a-f34f-4aea-b6f7-1999008e873c"
+  },
+  {
+    "id": "5aa2e170-18eb-4243-af7c-1af3b7759d41",
+    "title": "GREP alert app",
+    "code": "tail -f /logs/alert-app/app/alert-app-json.log | grep --color\u003dalways -Eia \u0027warn|error\u0027\n",
+    "packageId": "6122935a-81db-4682-973d-c9c56b43db1e"
+  },
+  {
+    "id": "eb314ef6-2a44-4325-a1e7-2a8a2c533d4d",
+    "title": "All alert app",
+    "code": "tail -f /logs/alert-app/app/alert-app-json.log",
+    "packageId": "6122935a-81db-4682-973d-c9c56b43db1e"
+  },
+  {
+    "id": "a208da2a-c603-49df-a9f6-bdc308b04702",
+    "title": "asdasd",
+    "code": "asdasd",
+    "packageId": "255fb387-1be2-4d69-a8ce-07cdedeebec9"
+  }
+]

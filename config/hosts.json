@@ -1,0 +1,106 @@
+[
+  {
+    "id": "92032dba-ce70-4d76-a45b-e12deda37353",
+    "name": "Tanzim",
+    "port": 0,
+    "username": "sqa",
+    "password": "therap",
+    "url": "tanzimazad.therapdev.net"
+  },
+  {
+    "id": "d8132201-b24a-495e-8637-995a974916cf",
+    "name": "tanvirhassan",
+    "port": 0,
+    "username": "guest",
+    "password": "therap321#",
+    "url": "tanvirhassan.therapdev.net"
+  },
+  {
+    "id": "1d8757ce-bd3f-47f4-a324-f7d7f6f3e535",
+    "name": "Gazi zafor",
+    "port": 0,
+    "username": "sqa",
+    "password": "therap321#",
+    "url": "gazizafor.therapdev.net"
+  },
+  {
+    "id": "5a67af2a-f35a-4c7b-a004-357b46d5acbb",
+    "name": "Apurbo Turjo",
+    "port": 0,
+    "username": "sqa",
+    "password": "therap321#",
+    "url": "apurboturjo.therapdev.net"
+  },
+  {
+    "id": "8fd2cd0b-81fb-4ec9-b988-de412fba22b4",
+    "name": "Therap",
+    "port": 0,
+    "username": "sqa",
+    "password": "TherapSqa5566!!",
+    "url": "ops01-bd.therapbd.net"
+  },
+  {
+    "id": "6e7ff419-2c9e-4f97-b1ad-58c8983c4467",
+    "name": "app-rnd01",
+    "port": 0,
+    "username": "sqa",
+    "password": "therap321#",
+    "url": "app-rnd01.therapdev.net"
+  },
+  {
+    "id": "13774b10-87da-4554-8c8c-11c621e3a8a1",
+    "name": "subrata",
+    "port": 0,
+    "username": "guest",
+    "password": "therap321#",
+    "url": "subrata.therapdev.net"
+  },
+  {
+    "id": "7cc360e0-0889-4d83-9909-7c1d93358b35",
+    "name": "Jamal Mallick",
+    "port": 0,
+    "username": "sqa",
+    "password": "therap321#",
+    "url": "jamalmallick.therapdev.net"
+  },
+  {
+    "id": "428dd8d5-afb7-4e23-8c53-e12ea84b8d4e",
+    "name": "farhanshahid",
+    "port": 0,
+    "username": "qa",
+    "password": "therap321#",
+    "url": "farhanshahid.therapdev.net"
+  },
+  {
+    "id": "7190fdab-028c-4fa2-90d9-87e5a1822967",
+    "name": "Rifat Bhai",
+    "port": 0,
+    "username": "sqa",
+    "password": "therap",
+    "url": "shahriar.therapdev.net"
+  },
+  {
+    "id": "3d9ef165-48e6-4e05-9ae1-2deb88d4e15b",
+    "name": "Wakil Bhai",
+    "port": 0,
+    "username": "sqa",
+    "password": "therap321#",
+    "url": "wakilurislam.therapdev.net"
+  },
+  {
+    "id": "40801f28-da53-4611-bc97-15a6ceeea8af",
+    "name": "Avi Dewan",
+    "ip": "192.168.0.48",
+    "port": 22,
+    "username": "sqa",
+    "password": "therap321#"
+  },
+  {
+    "id": "40a1b2c4-69d8-49a8-86d4-dd8c160be333",
+    "name": "Asfaqurrahman",
+    "port": 0,
+    "username": "guest",
+    "password": "therap321#",
+    "url": "asfaqurrahman.therapdev.net"
+  }
+]

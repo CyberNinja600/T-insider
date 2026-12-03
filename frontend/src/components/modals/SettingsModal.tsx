@@ -1,0 +1,114 @@
+import React from 'react';
+import { TerminalTheme } from '../../types/models';
+import { Codicon } from '../common/Codicon';
+
+interface SettingsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  themes: TerminalTheme[];
+  currentTheme: TerminalTheme;
+  onSelectTheme: (theme: TerminalTheme) => void;
+  gradientsEnabled: boolean;
+  onToggleGradients: (enabled: boolean) => void;
+  autoEnterSnippet: boolean;
+  onToggleAutoEnter: (enabled: boolean) => void;
+}
+
+export const SettingsModal: React.FC<SettingsModalProps> = ({
+  isOpen,
+  onClose,
+  themes,
+  currentTheme,
+  onSelectTheme,
+  gradientsEnabled,
+  onToggleGradients,
+  autoEnterSnippet,
+  onToggleAutoEnter,
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ width: 440 }}>
+        <div className="modal-header">
+          <span style={{ fontSize: 13, fontWeight: 'bold', color: 'var(--text-title)' }}>
+            Settings
+          </span>
+          <button className="title-btn-close" onClick={onClose} style={{ width: 28, height: 28 }}>
+            <Codicon name="close" size={12} />
+          </button>
+        </div>
+
+        <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 20, padding: '20px 25px' }}>
+          {/* Group 1: Appearance */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ fontWeight: 'bold', fontSize: 13, color: 'var(--text-title)' }}>
+              Appearance
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', rowGap: 12, columnGap: 15, paddingLeft: 10, alignItems: 'center' }}>
+              <label style={{ fontSize: 12, color: 'var(--text-title)' }}>Theme:</label>
+              <select
+                className="theme-dropdown"
+                value={currentTheme.name}
+                onChange={(e) => {
+                  const selectedName = e.target.value;
+                  const found = themes.find((t) => t.name.toLowerCase() === selectedName.toLowerCase());
+                  if (found) {
+                    onSelectTheme(found);
+                  }
+                }}
+                style={{ width: '100%', height: 28, fontSize: 12 }}
+              >
+                {themes.map((th) => (
+                  <option key={th.name} value={th.name}>
+                    {th.name}
+                  </option>
+                ))}
+              </select>
+
+              <label style={{ fontSize: 12, color: 'var(--text-title)' }}>Theme Gradient:</label>
+              <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  className="settings-checkbox"
+                  checked={gradientsEnabled}
+                  onChange={(e) => onToggleGradients(e.target.checked)}
+                  style={{ width: 16, height: 16, cursor: 'pointer' }}
+                />
+              </label>
+            </div>
+          </div>
+
+          {/* Group 2: Utility */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ fontWeight: 'bold', fontSize: 13, color: 'var(--text-title)' }}>
+              Utility
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', rowGap: 12, columnGap: 15, paddingLeft: 10, alignItems: 'center' }}>
+              <label style={{ fontSize: 12, color: 'var(--text-title)' }}>Auto-enter snippet:</label>
+              <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  className="settings-checkbox"
+                  checked={autoEnterSnippet}
+                  onChange={(e) => onToggleAutoEnter(e.target.checked)}
+                  style={{ width: 16, height: 16, cursor: 'pointer' }}
+                />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div className="modal-footer">
+          <button className="button" onClick={onClose} style={{ minWidth: 70 }}>
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+
