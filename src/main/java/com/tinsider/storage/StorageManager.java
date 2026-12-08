@@ -11,7 +11,9 @@ import com.tinsider.model.HighlightPackage;
 
 import java.io.*;
 import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -19,22 +21,66 @@ import java.util.List;
 import java.util.Map;
 
 public class StorageManager {
-    private static final String CONFIG_DIR = "./config";
-    private static final String HOSTS_FILE = CONFIG_DIR + "/hosts.json";
-    private static final String SNIPPETS_FILE = CONFIG_DIR + "/snippets.json";
-    private static final String SETTINGS_FILE = CONFIG_DIR + "/settings.json";
-    private static final String PACKAGES_FILE = CONFIG_DIR + "/packages.json";
-    private static final String HIGHLIGHT_PACKAGES_FILE = CONFIG_DIR + "/highlight_packages.json";
-    private static final String HIGHLIGHTS_FILE = CONFIG_DIR + "/highlights.json";
+    private static final Path CONFIG_PATH = resolveConfigDir();
+    private static final String CONFIG_DIR = CONFIG_PATH.toString();
+    private static final String HOSTS_FILE = CONFIG_PATH.resolve("hosts.json").toString();
+    private static final String SNIPPETS_FILE = CONFIG_PATH.resolve("snippets.json").toString();
+    private static final String SETTINGS_FILE = CONFIG_PATH.resolve("settings.json").toString();
+    private static final String PACKAGES_FILE = CONFIG_PATH.resolve("packages.json").toString();
+    private static final String HIGHLIGHT_PACKAGES_FILE = CONFIG_PATH.resolve("highlight_packages.json").toString();
+    private static final String HIGHLIGHTS_FILE = CONFIG_PATH.resolve("highlights.json").toString();
     private static final Gson gson = new GsonBuilder().setPrettyPrinting().create();
 
     public static final String DEFAULT_PACKAGE_ID = "f5e18c03-9b15-4855-b39a-fa8892dad35f";
     private static final HighlightPackage DEFAULT_PACKAGE;
     private static final List<WordHighlight> DEFAULT_HIGHLIGHTS = new ArrayList<>();
 
+    private static Path resolveConfigDir() {
+        String env = System.getenv("TINSIDER_CONFIG_DIR");
+        if (env != null && !env.isEmpty()) {
+            Path p = Paths.get(env);
+            if (Files.exists(p)) return p.toAbsolutePath().normalize();
+        }
+
+        // 1. Direct "config" relative to working dir
+        Path cwdConfig = Paths.get("config").toAbsolutePath().normalize();
+        if (Files.exists(cwdConfig)) {
+            return cwdConfig;
+        }
+
+        // 2. Parent directory (e.g. if started from inside frontend/ or electron/)
+        Path parentConfig = Paths.get("..", "config").toAbsolutePath().normalize();
+        if (Files.exists(parentConfig)) {
+            return parentConfig;
+        }
+
+        // 3. User directory property
+        String userDir = System.getProperty("user.dir", ".");
+        Path userConfig = Paths.get(userDir, "config").toAbsolutePath().normalize();
+        if (Files.exists(userConfig)) {
+            return userConfig;
+        }
+
+        // 4. Code source protection domain (where classes/jar are located)
+        try {
+            File codeSource = new File(StorageManager.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            File dir = codeSource.isDirectory() ? codeSource : codeSource.getParentFile();
+            while (dir != null) {
+                File candidate = new File(dir, "config");
+                if (candidate.exists() && candidate.isDirectory()) {
+                    return candidate.toPath().toAbsolutePath().normalize();
+                }
+                dir = dir.getParentFile();
+            }
+        } catch (Exception ignored) {}
+
+        return cwdConfig;
+    }
+
     static {
         try {
-            Files.createDirectories(Paths.get(CONFIG_DIR));
+            Files.createDirectories(CONFIG_PATH);
+            System.out.println("[StorageManager] Using config directory: " + CONFIG_DIR);
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -123,10 +169,12 @@ public class StorageManager {
         if (!file.exists()) {
             return new HashMap<>();
         }
-        try (Reader reader = new FileReader(file)) {
+        try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
             Type mapType = new TypeToken<HashMap<String, String>>(){}.getType();
             Map<String, String> map = gson.fromJson(reader, mapType);
-            return map != null ? map : new HashMap<>();
+            Map<String, String> result = map != null ? map : new HashMap<>();
+            System.out.println("[StorageManager] Loaded " + result.size() + " settings from " + SETTINGS_FILE);
+            return result;
         } catch (Exception e) {
             e.printStackTrace();
             return new HashMap<>();
@@ -134,7 +182,7 @@ public class StorageManager {
     }
 
     public static void saveSettings(Map<String, String> settings) {
-        try (Writer writer = new FileWriter(SETTINGS_FILE)) {
+        try (Writer writer = Files.newBufferedWriter(Paths.get(SETTINGS_FILE), StandardCharsets.UTF_8)) {
             gson.toJson(settings, writer);
         } catch (Exception e) {
             e.printStackTrace();
@@ -146,10 +194,12 @@ public class StorageManager {
         if (!file.exists()) {
             return new ArrayList<>();
         }
-        try (Reader reader = new FileReader(file)) {
+        try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
             Type listType = new TypeToken<ArrayList<HostProfile>>(){}.getType();
             List<HostProfile> list = gson.fromJson(reader, listType);
-            return list != null ? list : new ArrayList<>();
+            List<HostProfile> result = list != null ? list : new ArrayList<>();
+            System.out.println("[StorageManager] Loaded " + result.size() + " hosts from " + HOSTS_FILE);
+            return result;
         } catch (Exception e) {
             e.printStackTrace();
             return new ArrayList<>();
@@ -157,7 +207,7 @@ public class StorageManager {
     }
 
     public static void saveHosts(List<HostProfile> hosts) {
-        try (Writer writer = new FileWriter(HOSTS_FILE)) {
+        try (Writer writer = Files.newBufferedWriter(Paths.get(HOSTS_FILE), StandardCharsets.UTF_8)) {
             gson.toJson(hosts, writer);
         } catch (Exception e) {
             e.printStackTrace();
@@ -169,10 +219,12 @@ public class StorageManager {
         if (!file.exists()) {
             return new ArrayList<>();
         }
-        try (Reader reader = new FileReader(file)) {
+        try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
             Type listType = new TypeToken<ArrayList<Snippet>>(){}.getType();
             List<Snippet> list = gson.fromJson(reader, listType);
-            return list != null ? list : new ArrayList<>();
+            List<Snippet> result = list != null ? list : new ArrayList<>();
+            System.out.println("[StorageManager] Loaded " + result.size() + " snippets from " + SNIPPETS_FILE);
+            return result;
         } catch (Exception e) {
             e.printStackTrace();
             return new ArrayList<>();
@@ -180,7 +232,7 @@ public class StorageManager {
     }
 
     public static void saveSnippets(List<Snippet> snippets) {
-        try (Writer writer = new FileWriter(SNIPPETS_FILE)) {
+        try (Writer writer = Files.newBufferedWriter(Paths.get(SNIPPETS_FILE), StandardCharsets.UTF_8)) {
             gson.toJson(snippets, writer);
         } catch (Exception e) {
             e.printStackTrace();
@@ -192,10 +244,12 @@ public class StorageManager {
         if (!file.exists()) {
             return new ArrayList<>();
         }
-        try (Reader reader = new FileReader(file)) {
+        try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
             Type listType = new TypeToken<ArrayList<SnippetPackage>>(){}.getType();
             List<SnippetPackage> list = gson.fromJson(reader, listType);
-            return list != null ? list : new ArrayList<>();
+            List<SnippetPackage> result = list != null ? list : new ArrayList<>();
+            System.out.println("[StorageManager] Loaded " + result.size() + " snippet packages from " + PACKAGES_FILE);
+            return result;
         } catch (Exception e) {
             e.printStackTrace();
             return new ArrayList<>();
@@ -203,7 +257,7 @@ public class StorageManager {
     }
 
     public static void savePackages(List<SnippetPackage> packages) {
-        try (Writer writer = new FileWriter(PACKAGES_FILE)) {
+        try (Writer writer = Files.newBufferedWriter(Paths.get(PACKAGES_FILE), StandardCharsets.UTF_8)) {
             gson.toJson(packages, writer);
         } catch (Exception e) {
             e.printStackTrace();
@@ -224,7 +278,7 @@ public class StorageManager {
             cachedHighlights = new ArrayList<>(list);
             return list;
         }
-        try (Reader reader = new FileReader(file)) {
+        try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
             Type listType = new TypeToken<ArrayList<WordHighlight>>(){}.getType();
             List<WordHighlight> loaded = gson.fromJson(reader, listType);
             if (loaded != null) {
@@ -235,6 +289,7 @@ public class StorageManager {
                 }
             }
             cachedHighlights = new ArrayList<>(list);
+            System.out.println("[StorageManager] Loaded " + cachedHighlights.size() + " highlights from " + HIGHLIGHTS_FILE);
             return list;
         } catch (Exception e) {
             e.printStackTrace();
@@ -252,7 +307,7 @@ public class StorageManager {
                 }
             }
         }
-        try (Writer writer = new FileWriter(HIGHLIGHTS_FILE)) {
+        try (Writer writer = Files.newBufferedWriter(Paths.get(HIGHLIGHTS_FILE), StandardCharsets.UTF_8)) {
             gson.toJson(toSave, writer);
             cachedHighlights = new ArrayList<>(highlights != null ? highlights : DEFAULT_HIGHLIGHTS);
         } catch (Exception e) {
@@ -268,7 +323,7 @@ public class StorageManager {
         if (!file.exists()) {
             return list;
         }
-        try (Reader reader = new FileReader(file)) {
+        try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
             Type listType = new TypeToken<ArrayList<HighlightPackage>>(){}.getType();
             List<HighlightPackage> loaded = gson.fromJson(reader, listType);
             if (loaded != null) {
@@ -278,6 +333,7 @@ public class StorageManager {
                     }
                 }
             }
+            System.out.println("[StorageManager] Loaded " + list.size() + " highlight packages from " + HIGHLIGHT_PACKAGES_FILE);
             return list;
         } catch (Exception e) {
             e.printStackTrace();
@@ -294,7 +350,7 @@ public class StorageManager {
                 }
             }
         }
-        try (Writer writer = new FileWriter(HIGHLIGHT_PACKAGES_FILE)) {
+        try (Writer writer = Files.newBufferedWriter(Paths.get(HIGHLIGHT_PACKAGES_FILE), StandardCharsets.UTF_8)) {
             gson.toJson(toSave, writer);
         } catch (Exception e) {
             e.printStackTrace();

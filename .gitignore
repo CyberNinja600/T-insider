@@ -1,37 +1,93 @@
-# Standard Java/Maven build files
+# ==============================================================================
+# Java & Maven Build Files
+# ==============================================================================
 target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
 
-# IDE/editor metadata directories
+# Portable JDK Directory
+.jdks/
+
+# ==============================================================================
+# Node.js, Electron & Frontend (Vite + React)
+# ==============================================================================
+# Dependencies
+node_modules/
+*/node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Build outputs, bundler caches, and Electron artifacts
+dist/
+*/dist/
+out/
+*/out/
+build/
+*/build/
+.vite/
+*/.vite/
+release/
+*.asar
+
+# ==============================================================================
+# IDEs & Editor Metadata
+# ==============================================================================
 .idea/
 *.iml
+*.ipr
+*.iws
 .vscode/
+*.sublime-project
+*.sublime-workspace
+.project
+.classpath
+.settings/
 
-# Log files
+# ==============================================================================
+# Logs & Runtime Diagnostics
+# ==============================================================================
 logs/
 *.log
 
-# Hosts, snippets, settings, and packages configuration files
-config/hosts.json
-config/packages.json
-config/snippets.json
-config/settings.json
-config/highlights.json
-config/highlight_packages.json
-
-# Setup configuration file
+# ==============================================================================
+# Environment & Machine-Specific Configs
+# ==============================================================================
+.env
+.env.local
+.env.*.local
 setup.properties
 splash/launcher.config.local.properties
-
-# Portable JDK directory
-.jdks/
 
 # Playwright MCP session data
 .playwright-mcp/
 
-# Theme files
-themes/
-
-# Windows shortcut files
+# ==============================================================================
+# OS Generated Files & Desktop Shortcuts
+# ==============================================================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+[Dd]esktop.ini
 *.lnk
 *.ink
 
+
+# User data (hosts, snippets, highlights, settings) must never be overwritten or published by updates
+/config/
+
+# Themes folder
+/themes/
