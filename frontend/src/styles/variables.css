@@ -1,0 +1,33 @@
+:root {
+  /* T-Insider Signature Theme Palette */
+  --bg-primary: #090F22;
+  --bg-secondary: #0e1222;
+  --bg-header: #11172a;
+  --bg-card: #161B30;
+  --bg-card-hover: #212846;
+  --bg-active: #0e1222;
+
+  --border-color: #161B30;
+  --border-card: #2a3356;
+  --border-accent: #00adb5;
+
+  --text-primary: #e2e8f0;
+  --text-title: #cbd5e1;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --text-white: #ffffff;
+
+  --accent-cyan: #00adb5;
+  --accent-cyan-glow: rgba(0, 173, 181, 0.4);
+  --accent-red: #ff5555;
+
+  --font-ui: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-logo: "Impact", "Consolas", monospace;
+  --font-mono: "Consolas", "JetBrains Mono", monospace;
+
+  --titlebar-height: 36px;
+  --toolbar-height: 46px;
+  --navrail-width: 120px;
+  --sidebar-width: 240px;
+}
+
