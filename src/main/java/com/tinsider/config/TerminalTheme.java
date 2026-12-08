@@ -1,6 +1,5 @@
 package com.tinsider.config;
 
-import com.jediterm.core.Color;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -50,6 +49,10 @@ public class TerminalTheme {
     }
 
     public String getName() { return name; }
+
+    public Map<String, Color> getColorsMap() {
+        return java.util.Collections.unmodifiableMap(colors);
+    }
 
     public Color getColor(String propertyKey, Color fallback) {
         return colors.getOrDefault(propertyKey, fallback);

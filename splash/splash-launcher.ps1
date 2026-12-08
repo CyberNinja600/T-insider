@@ -215,8 +215,159 @@ $Grid.Children.Add($ProgressStack) | Out-Null
 $Border.Child = $Grid
 $Window.Content = $Border
 
+# ---------------------------------------------------------------------------
+# Node.js requirement (Electron shell + frontend build need Node.js 18+)
+# ---------------------------------------------------------------------------
+$NodeDownloadUrl = "https://nodejs.org/en/download"
+
+function Update-SessionPath {
+    # Pick up a Node.js installed after this splash started, so the user does not have to restart T-Insider
+    $machine = [Environment]::GetEnvironmentVariable("Path", "Machine")
+    $user = [Environment]::GetEnvironmentVariable("Path", "User")
+    $env:Path = (@($machine, $user) | Where-Object { $_ }) -join ";"
+}
+
+function Test-NodeRequired {
+    # Node is only needed to install dependencies / build the UI; skip the check when everything is already in place
+    return (-not (Test-Path -LiteralPath (Join-Path $ProjectDirectory "node_modules\electron\dist\electron.exe"))) -or
+        (-not (Test-Path -LiteralPath (Join-Path $ProjectDirectory "frontend\node_modules"))) -or
+        (-not (Test-Path -LiteralPath (Join-Path $ProjectDirectory "frontend\dist\index.html"))) -or
+        (Test-FrontendOutdated)
+}
+
+function Test-FrontendOutdated {
+    # The UI is rebuilt after an update: true when the code (git HEAD) changed since the last frontend build
+    try {
+        if (-not (Test-Path -LiteralPath (Join-Path $ProjectDirectory ".git"))) { return $false }
+        if (-not (Get-Command git.exe -ErrorAction SilentlyContinue)) { return $false }
+        $current = (& git.exe -C $ProjectDirectory rev-parse HEAD 2>$null | Select-Object -First 1)
+        if (-not $current) { return $false }
+        $stampPath = Join-Path $ProjectDirectory "frontend\dist\.build-commit"
+        if (-not (Test-Path -LiteralPath $stampPath)) { return $true }
+        $built = (Get-Content -LiteralPath $stampPath -TotalCount 1)
+        return ($built.Trim() -ne $current.Trim())
+    }
+    catch { return $false }
+}
+
+function Test-NodeAvailable {
+    Update-SessionPath
+    if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) { return $false }
+    $nodeCmd = Get-Command node.exe -ErrorAction SilentlyContinue
+    if (-not $nodeCmd) { return $false }
+    try {
+        $versionText = (& $nodeCmd.Source --version 2>$null | Select-Object -First 1)
+        if ($versionText -match '^v(\d+)') { return ([int]$Matches[1] -ge 18) }
+    }
+    catch { }
+    return $false
+}
+
+$NodePanel = New-Object System.Windows.Controls.StackPanel
+$NodePanel.Visibility = "Collapsed"
+$NodePanel.HorizontalAlignment = "Stretch"
+[System.Windows.Controls.Grid]::SetRow($NodePanel, 2)
+[System.Windows.Controls.Grid]::SetRowSpan($NodePanel, 2)
+
+$NodeTitle = New-Object System.Windows.Controls.TextBlock
+$NodeTitle.Text = "Node.js is required"
+$NodeTitle.FontFamily = New-Object System.Windows.Media.FontFamily("Segoe UI")
+$NodeTitle.FontSize = 16
+$NodeTitle.FontWeight = "SemiBold"
+$NodeTitle.Foreground = New-Object System.Windows.Media.SolidColorBrush([System.Windows.Media.Color]::FromRgb(15, 54, 125))
+$NodeTitle.HorizontalAlignment = "Center"
+$NodeTitle.Margin = New-Object System.Windows.Thickness(0, 0, 0, 8)
+$NodePanel.Children.Add($NodeTitle) | Out-Null
+
+$NodeBody = New-Object System.Windows.Controls.TextBlock
+$NodeBody.Text = "T-Insider needs Node.js 18 or newer to set up its desktop app, and it was not found on this computer.`n`n1.  Click 'Download Node.js' and install the LTS version (the default options are fine).`n2.  Come back here and click 'Check Again'. No restart is needed.`n`nOr, from a terminal:  winget install OpenJS.NodeJS.LTS"
+$NodeBody.FontFamily = New-Object System.Windows.Media.FontFamily("Segoe UI")
+$NodeBody.FontSize = 12
+$NodeBody.TextWrapping = "Wrap"
+$NodeBody.Foreground = New-Object System.Windows.Media.SolidColorBrush([System.Windows.Media.Color]::FromRgb(60, 70, 85))
+$NodeBody.Margin = New-Object System.Windows.Thickness(8, 0, 8, 12)
+$NodePanel.Children.Add($NodeBody) | Out-Null
+
+$NodeStatus = New-Object System.Windows.Controls.TextBlock
+$NodeStatus.Text = ""
+$NodeStatus.FontFamily = New-Object System.Windows.Media.FontFamily("Segoe UI")
+$NodeStatus.FontSize = 12
+$NodeStatus.Foreground = New-Object System.Windows.Media.SolidColorBrush([System.Windows.Media.Color]::FromRgb(190, 50, 50))
+$NodeStatus.HorizontalAlignment = "Center"
+$NodeStatus.Margin = New-Object System.Windows.Thickness(0, 0, 0, 8)
+$NodePanel.Children.Add($NodeStatus) | Out-Null
+
+$NodeButtons = New-Object System.Windows.Controls.StackPanel
+$NodeButtons.Orientation = "Horizontal"
+$NodeButtons.HorizontalAlignment = "Center"
+
+function New-SplashButton([string]$Text, [bool]$Primary) {
+    $b = New-Object System.Windows.Controls.Button
+    $b.Content = $Text
+    $b.FontFamily = New-Object System.Windows.Media.FontFamily("Segoe UI")
+    $b.FontSize = 12
+    $b.Padding = New-Object System.Windows.Thickness(14, 6, 14, 6)
+    $b.Margin = New-Object System.Windows.Thickness(5, 0, 5, 0)
+    $b.Cursor = [System.Windows.Input.Cursors]::Hand
+    if ($Primary) {
+        $b.Background = New-Object System.Windows.Media.SolidColorBrush([System.Windows.Media.Color]::FromRgb(255, 174, 0))
+        $b.Foreground = New-Object System.Windows.Media.SolidColorBrush([System.Windows.Media.Color]::FromRgb(15, 54, 125))
+        $b.FontWeight = "SemiBold"
+    }
+    return $b
+}
+
+$NodeDownloadButton = New-SplashButton "Download Node.js" $true
+$NodeCheckButton = New-SplashButton "Check Again" $false
+$NodeExitButton = New-SplashButton "Exit" $false
+$NodeButtons.Children.Add($NodeDownloadButton) | Out-Null
+$NodeButtons.Children.Add($NodeCheckButton) | Out-Null
+$NodeButtons.Children.Add($NodeExitButton) | Out-Null
+$NodePanel.Children.Add($NodeButtons) | Out-Null
+$Grid.Children.Add($NodePanel) | Out-Null
+
+$script:ShowNodePanel = {
+    $script:Phase = "NodeMissing"
+    $LoadingText.Visibility = "Collapsed"
+    $ProgressStack.Visibility = "Collapsed"
+    $VersionText.Visibility = "Collapsed"
+    if ($Image) { $Image.Height = 90; $Image.Width = 160 }
+    $NodePanel.Visibility = "Visible"
+    $Window.Height = 470
+    $Window.Top = [Math]::Max(0, ([System.Windows.SystemParameters]::WorkArea.Height - $Window.Height) / 2)
+}
+
+$script:HideNodePanel = {
+    $NodePanel.Visibility = "Collapsed"
+    $LoadingText.Visibility = "Visible"
+    $ProgressStack.Visibility = "Visible"
+    $VersionText.Visibility = "Visible"
+    if ($Image) { $Image.Height = 190; $Image.Width = 280 }
+    $Window.Height = 350
+    $Window.Top = [Math]::Max(0, ([System.Windows.SystemParameters]::WorkArea.Height - $Window.Height) / 2)
+}
+
+$NodeDownloadButton.Add_Click({
+    try { Start-Process $NodeDownloadUrl } catch { $NodeStatus.Text = "Open $NodeDownloadUrl in your browser." }
+})
+$NodeCheckButton.Add_Click({
+    if (Test-NodeAvailable) {
+        $NodeStatus.Text = ""
+        & $script:HideNodePanel
+        & $script:StartAppRunner
+    }
+    else {
+        $NodeStatus.Text = "Node.js still not detected. Finish the installation, then try again."
+    }
+})
+$NodeExitButton.Add_Click({ $Timer.Stop(); $Window.Close() })
+
 $script:StartAppRunner = {
     $script:Phase = "Running"
+    if ((Test-NodeRequired) -and -not (Test-NodeAvailable)) {
+        & $script:ShowNodePanel
+        return
+    }
     try {
         $Arguments = '/d /c ""{0}" -preloader"' -f $RunnerPath
         $script:Process = Start-Process -FilePath $env:ComSpec -ArgumentList $Arguments -WorkingDirectory $ProjectDirectory -WindowStyle Hidden -PassThru

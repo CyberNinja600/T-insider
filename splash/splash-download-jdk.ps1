@@ -13,13 +13,22 @@ $Response = $null
 $SourceStream = $null
 $FileStream = $null
 
+# When dependencies must be installed afterwards the launcher shares the progress bar:
+# the JDK phase then only fills the first 45% so the bar never goes backwards.
+$ProgressScale = if ($env:TINSIDER_PROGRESS_SPLIT -eq "1") { 0.45 } else { 1.0 }
+
 function Set-LoaderProgress([int]$Percent, [string]$Message) {
+    $Percent = [int][Math]::Floor($Percent * $ProgressScale)
     if (-not [string]::IsNullOrWhiteSpace($ProgressFile)) {
-        [System.IO.File]::WriteAllText(
-            $ProgressFile,
-            "$Percent|$Message",
-            [System.Text.Encoding]::ASCII
-        )
+        # The splash screen reads this file concurrently; a sharing violation must never abort the download.
+        try {
+            [System.IO.File]::WriteAllText(
+                $ProgressFile,
+                "$Percent|$Message",
+                [System.Text.Encoding]::ASCII
+            )
+        }
+        catch { }
     }
 }
 

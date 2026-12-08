@@ -1,220 +1,259 @@
-# T-insider: Framework & Developer Learning Guide
+# T-Insider
 
-T-insider is a multi-pane terminal emulation and SSH client application designed for modern software development. It features a robust, split-pane layout model, advanced visual tab manipulation, high-performance terminal rendering, and dynamic run-time styling.
+T-Insider is a desktop SSH client and multi-pane terminal workspace. It pairs a **headless Java 21 backend**
+(SSH, local shells, storage) with a **Chromium-based UI** built with React and TypeScript, packaged as an
+**Electron** desktop app.
 
----
+- Tabbed terminals with recursive split panes and drag & drop
+- Local shells (PowerShell, Command Prompt, Git Bash, WSL) and SSH sessions
+- Saved hosts, command snippets and live word/regex highlighting
+- Bundled colour themes, applied to the whole UI
 
-This document provides a comprehensive overview of the technology stack, frameworks, internal architecture, and the recommended learning roadmap to develop and contribute to **T-insider**.
-
----
-
-## 1. Technology Stack & Frameworks Used
-
-T-insider is built on **Java 21 (LTS)**, primarily utilizing **JavaFX** for its modern desktop GUI alongside an embedded **Swing/AWT** layer to host JetBrains' terminal engine.
-
-### Core Stack Overview
-
-| Category / Layer              | Technology               | Version      | Purpose in this Project                                                                                                                                                | Key Project References                                                                                                                                                     |
-|:------------------------------|:-------------------------|:-------------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Language & Runtime**        | Java (LTS)               | 21           | Core programming language leveraging modern syntax (pattern matching, switch expressions, modern standard library).                                                    | [`Launcher.java`](src/main/java/com/tinsider/Launcher.java)                                                                                                                |
-| **Build System**              | Apache Maven             | 3.9+         | Build lifecycle, dependency resolution, execution via `javafx-maven-plugin`.                                                                                           | [`pom.xml`](pom.xml), [`mvnw.cmd`](mvnw.cmd), [`mvnw`](mvnw)                                                                                                               |
-| **Primary UI Framework**      | JavaFX                   | 21.0.2       | Controls, layout nodes, scene graph, dialogs, drag animations, custom title bar, and CSS styling.                                                                      | [`MainApp.java`](src/main/java/com/tinsider/ui/MainApp.java), [`TopToolBar.java`](src/main/java/com/tinsider/ui/components/toolbar/TopToolBar.java)                        |
-| **Terminal Rendering Engine** | JetBrains JediTerm       | 3.43         | High-performance Swing-based terminal emulation engine (used in JetBrains IDEs like IntelliJ IDEA) for ANSI rendering, text buffer management, and viewport rendering. | [`TerminalTabFactory.java`](src/main/java/com/tinsider/terminal/TerminalTabFactory.java)                                                                                   |
-| **JavaFX / Swing Interop**    | JavaFX `SwingNode`       | 21.0.2       | Bridges JediTerm's Swing AWT widget into the JavaFX Scene Graph.                                                                                                       | Embedded within [`TerminalPane.java`](src/main/java/com/tinsider/ui/components/terminal/split/TerminalPane.java)                                                           |
-| **Local PTY Spawning**        | JetBrains Pty4J          | 0.12.13      | Pseudo-terminal layer for spawning native local shells (PowerShell, CMD, WSL, Git Bash on Windows; `/bin/bash` or `/bin/zsh` on Unix/macOS).                           | [`PtyTtyConnector.java`](src/main/java/com/tinsider/terminal/PtyTtyConnector.java)                                                                                         |
-| **SSH Client Core**           | Apache MINA SSHD         | 2.13.0       | Remote terminal protocol engine handling SSH handshakes, authentication, shell channels, and 15-second heartbeat intervals.                                            | [`SshTtyConnector.java`](src/main/java/com/tinsider/terminal/SshTtyConnector.java), [`ConnectionManager.java`](src/main/java/com/tinsider/terminal/ConnectionManager.java) |
-| **Cryptography Providers**    | BouncyCastle & I2P EdDSA | 1.78 / 0.3.0 | Modern cryptographic algorithms for modern OpenSSH keys, PEM format parsing, and Ed25519 host key authentication.                                                      | [`pom.xml`](pom.xml)                                                                                                                                                       |
-| **OS / Window Integration**   | JNA (Java Native Access) | 5.13.0       | Native Windows DWM API interop for Windows Aero snapping, dark mode window captioning, and custom framing.                                                             | [`DwmUtil.java`](src/main/java/com/tinsider/ui/theme/DwmUtil.java)                                                                                                         |
-| **Configuration & Storage**   | Google Gson              | 2.10.1       | JSON serialization and deserialization for host profiles, snippets, word highlight packages, and app configuration.                                                    | [`StorageManager.java`](src/main/java/com/tinsider/storage/StorageManager.java)                                                                                            |
-| **Logging**                   | SLF4J (Simple)           | 2.0.7        | Clean application and SSH session logging.                                                                                                                             | [`pom.xml`](pom.xml)                                                                                                                                                       |
+> The app always opens in its own Electron window. The backend is also reachable at
+> `http://localhost:8765`, but you have to open that address in a browser yourself.
 
 ---
 
-## 2. Key Architecture Components
+## 1. Quick start
 
-To work on this codebase effectively, familiarize yourself with these core subsystems:
+### Requirements
+
+| Requirement | Notes |
+|:------------|:------|
+| **Node.js 18+** (with npm) | Needed for Electron and the frontend build. If it is missing, the splash screen shows a download link and instructions, and continues once you click *Check Again*. <https://nodejs.org> |
+| **Java 21+** | Optional. If no suitable JDK is found, the launcher downloads a portable JDK 21 into `.jdks/`. |
+| **Git** | Optional. Only used by the auto-updater (see [Updates](#6-updates)). |
+
+### Run it
+
+- **Windows:** double-click `tinsider.cmd` (or the `T-Insider` shortcut).
+- **Linux / macOS:** run `./tinsider.sh`.
+
+On the **first launch** the launcher sets everything up for you:
+
+1. Finds Java 21, or downloads a portable JDK 21 into `.jdks/`.
+2. Runs `npm install` for the Electron shell and the frontend (`node_modules/`, `frontend/node_modules/`).
+3. Builds the frontend into `frontend/dist/` if it is missing.
+4. Starts the backend on port `8765`, then opens the Electron window.
+
+On Windows a splash screen shows the progress of each step, including a progress bar while the JDK and the
+app dependencies download. The first launch can take a few minutes (Electron alone is about 100 MB);
+later launches start in seconds. Setup output is written to `logs/`.
+
+There is deliberately **no browser fallback**: if Electron cannot be installed, the launcher stops with an error
+and points you to `logs/npm-install.log`.
+
+When you close the app window, Electron also stops the backend, so no Java process is left running.
+
+---
+
+## 2. Features
+
+### Workspace
+- **Tabs** with a consistent width that shrinks as more are opened, drag to reorder, close buttons that react to hover.
+- **Recursive split panes**, horizontal and vertical, with draggable dividers.
+- **Split placeholder:** *Split* opens an empty pane with **Drop Tab Here** and a **Duplicate Session** button that
+  starts a copy of the pane you split from. Drop another tab onto it to move that tab in.
+- **Drag & drop:** drag a tab onto the edge of a pane to split and move it there.
+- **Pane header** buttons (rename, split, close) appear only while the cursor is over the terminal.
+- **Temporary rename:** double-click a pane title, or use the pencil button or the header right-click menu
+  (*Rename* / *Reset to Original Name*). The tab name is unchanged.
+- **(+) tab button** opens the shell or host currently selected in the toolbar dropdown.
+- The cursor is focused automatically when you return from the dashboard or paste a snippet.
+
+### Terminals
+- `@xterm/xterm` with WebGL rendering, fit and search addons, UTF-8 and ANSI-256 colours.
+- Local PTY sessions through Pty4J. SSH through Apache MINA SSHD with 15-second keepalives, password and key
+  authentication, and Ed25519, RSA and ECDSA keys.
+- Quiet terminals stay open: the UI pings the backend every 15 seconds and WebSockets have a 12-hour idle timeout.
+
+### Dashboards
+- **Access Points:** *Local Terminals* and *Remote Connections* panels, each card with a Connect button.
+  **Add** creates a host; right-click a host for Edit / Delete (disabled on local terminals).
+- **Snippets / Highlights:** items grouped into package cards, with search.
+- **Terminals:** the active sessions, with *Open* and *Disconnect* buttons and a live "Connected" indicator.
+- Right-click any host, snippet or highlight for *Edit* and *Delete*.
+
+### Snippets
+- Packages and standalone snippets, searchable.
+- **Run** (send and press Enter) or **Paste** (without Enter) into the active terminal. The target is the pane you
+  last clicked.
+- *Auto-enter snippet* can be toggled in Settings.
+- In the terminal sidebar every package is a collapsible card with a smooth open/close animation.
+
+### Highlighting
+- Word or regular-expression rules with a custom colour and a case-sensitivity toggle, grouped into packages.
+- Turn highlights on per terminal: a whole package at once, or a single rule. The package eye shows
+  off / partial / all-on.
+- A built-in **Default** package (ERROR, WARN, INFO, DEBUG and others) cannot be edited, deleted, or assigned to.
+
+### Look and feel
+- Bundled themes live in `bundled-themes/` (`*.terminal` files). They are tracked in git, so every user always
+  gets them, and a user file with the same name can't replace one.
+- Add your own themes as `*.terminal` files in `themes/`. That folder is git-ignored, so updates never touch it.
+- An optional gradient mode for window and dialog backgrounds.
+- Codicon icons from `codicon.ttf`; the whole UI is themed from the theme file.
+- Zoom the terminal with `Ctrl +` / `Ctrl -` / `Ctrl 0`; toggle full screen with `F11`.
+
+---
+
+## 3. Your data
+
+All user data is stored as JSON in the **`config/`** folder next to the project:
+
+| File | Contents |
+|:-----|:---------|
+| `hosts.json` | Saved SSH hosts (including credentials, in plain text) |
+| `snippets.json`, `packages.json` | Snippets and snippet packages |
+| `highlights.json`, `highlight_packages.json` | Highlight rules and highlight packages |
+| `settings.json` | Theme, gradient mode, default shell, auto-enter snippet, full screen |
+
+How the folder is found: the `TINSIDER_CONFIG_DIR` environment variable if set, otherwise `./config` relative to
+the working directory (the project root, where the launchers run the backend). This is the same location earlier
+versions used, so existing data keeps working after an update.
+
+`config/` is listed in `.gitignore`, so updates never overwrite your data and it is never committed. Back it up if
+it matters to you, and remember it contains host passwords in clear text.
+
+---
+
+## 4. Architecture
 
 ```
-src/main/java/com/tinsider/
-├── Launcher.java                  # Bootstrap & font anti-aliasing initialization
-├── config/                        # Theme parsing (macOS .plist color maps, properties)
-├── model/                         # Data models (HostProfile, Snippet, WordHighlight, etc.)
-├── storage/                       # JSON persistence layer via Gson
-├── terminal/                      # JediTerm, Pty4J, and Apache MINA SSHD connector layers
-├── ui/
-│   ├── MainApp.java               # Primary JavaFX stage and scene assembly
-│   ├── components/
-│   │   ├── navigation/            # Slim navigation rail
-│   │   ├── sidebar/               # Collapsible accordion views (Snippets, Highlights)
-│   │   ├── terminal/
-│   │   │   ├── dnd/               # Tab drag-and-drop animation engine & ghost renderer
-│   │   │   └── split/             # Binary Space Partitioning (BSP) tree split-pane engine
-│   │   └── toolbar/               # Global toolbar (zoom controls, quick actions)
-│   ├── dashboard/                 # Full dashboard views for hosts, snippets, sessions
-│   ├── dialogs/                   # Custom modal dialogs (HostDialog, SnippetDialog, etc.)
-│   └── theme/                     # CSS loading, DWM integration, and live hot-reloader
-└── util/                          # Live file watcher, activity logging
+┌───────────────────────────────────────────────────────────┐
+│ Electron shell  (electron/main.cjs)                       │
+│  - frameless window, custom title bar controls            │
+│  - starts the backend if needed, stops it on quit         │
+└─────────────────────────────┬─────────────────────────────┘
+                              │ loads http://localhost:8765
+┌─────────────────────────────▼─────────────────────────────┐
+│ Frontend  (frontend/, Vite + React 18 + TypeScript)       │
+│  - xterm.js terminals, split panes, dashboards, modals    │
+│  - theme engine (utils/themeApplicator.ts)                │
+└─────────────────────────────┬─────────────────────────────┘
+                              │ REST  /api/*     WebSocket  /ws/terminal/{sessionId}
+┌─────────────────────────────▼─────────────────────────────┐
+│ Backend  (src/main/java, Java 21, Javalin 6 / Jetty)      │
+│  - TerminalManager: Pty4J PTYs and MINA SSHD sessions     │
+│  - StorageManager: JSON files in config/                  │
+│  - serves the built frontend from frontend/dist           │
+└───────────────────────────────────────────────────────────┘
 ```
 
-### Notable Architectural Patterns in the Codebase
+### REST API (port `8765`)
 
-1. **Binary Space Partitioning (BSP) Split Tree**:
-    - Files: [`TerminalSplitPane.java`](src/main/java/com/tinsider/ui/components/terminal/split/TerminalSplitPane.java), [`SplitParentNode.java`](src/main/java/com/tinsider/ui/components/terminal/split/SplitParentNode.java), [`SplitLeafNode.java`](src/main/java/com/tinsider/ui/components/terminal/split/SplitLeafNode.java).
-    - Enables arbitrary horizontal and vertical terminal splitting while maintaining automatic sibling collapse, recursive resizing, and focus preservation.
+| Method | Path | Purpose |
+|:-------|:-----|:--------|
+| GET | `/api/status` | Health check and active session count |
+| GET | `/api/shells` | Local shells detected on this machine |
+| GET / DELETE | `/api/sessions`, `/api/sessions/{id}` | List and close active sessions |
+| GET / POST / DELETE | `/api/hosts` | Host profiles |
+| GET / POST / DELETE | `/api/snippets`, `/api/packages` | Snippets and snippet packages |
+| GET / POST / DELETE | `/api/highlights`, `/api/highlight-packages` | Highlight rules and packages |
+| GET | `/api/themes` | Available themes |
+| GET / POST | `/api/settings` | Application settings |
+| POST | `/api/shutdown` | Stop the backend (local requests only; used by the Electron shell) |
 
-2. **Advanced Tab Drag-and-Drop with Physics/Animations**:
-    - Files: [`TabDragManager.java`](src/main/java/com/tinsider/ui/components/terminal/dnd/TabDragManager.java), [`TabGhost.java`](src/main/java/com/tinsider/ui/components/terminal/dnd/TabGhost.java), [`TabAnimationManager.java`](src/main/java/com/tinsider/ui/components/terminal/dnd/TabAnimationManager.java).
-    - Generates an animated floating snapshot of the tab during dragging, dynamically slides adjacent tabs out of the way, and uses DPI-aware scene coordinate math for drop targeting.
+### Terminal WebSocket
 
-3. **Hybrid JavaFX & Swing Rendering**:
-    - Files: [`TerminalTabFactory.java`](src/main/java/com/tinsider/terminal/TerminalTabFactory.java), [`TerminalPane.java`](src/main/java/com/tinsider/ui/components/terminal/split/TerminalPane.java).
-    - Integrates JediTerm (`JediTermWidget`) inside a JavaFX `SwingNode`, filtering events to prevent keyboard shortcuts (e.g., `Ctrl+C`) from colliding between JavaFX and the terminal shell.
+`/ws/terminal/{sessionId}` carries JSON messages with an `action` of `connect`, `data`, `resize`, `ping`, or
+`close`; the server answers with `connected`, `pong`, `error`, `closed`, and raw terminal output. A session ends
+when its last socket closes.
 
-4. **Live CSS Hot-Reloading**:
-    - Files: [`LiveReloader.java`](src/main/java/com/tinsider/util/LiveReloader.java).
-    - Uses Java's `WatchService` with a 500ms debounce to automatically reload stylesheets during development whenever `.css` files change.
+### Project layout
 
----
+```
+tinsider.cmd / tinsider.sh   launchers (Windows / Linux, macOS)
+electron/                    Electron main process and preload script
+frontend/                    React + TypeScript UI (src/components, src/utils, src/api, src/styles)
+src/main/java/com/tinsider/  backend: server, terminal, storage, model, config
+src/main/resources/          icons, codicon font and legacy assets
+splash/                      Windows splash screen and JDK / dependency install scripts
+update/                      Git auto-update script
+bundled-themes/              themes shipped with the app (tracked in git)
+themes/                      your own *.terminal themes (git-ignored)
+config/                      your data (git-ignored)
+logs/                        launcher, backend and install logs (git-ignored)
+plan/                        migration notes
+```
 
-## 3. What You Need to Learn to Develop This Project
-
-Here is a recommended learning roadmap broken down by priority:
-
-### Phase 1: Core Java 21 & Foundations
-* **Modern Java Syntax**:
-    - Pattern matching for `switch` and `instanceof`.
-    - Records and text blocks.
-* **Concurrency & Thread Safety**:
-    - Thread pools and background executors.
-    - Ensuring background tasks (like SSH connections or process I/O) never block the UI thread.
-* **Java Reflection**:
-    - Understanding runtime reflection (used in `TerminalTabFactory` to dynamically adjust JediTerm's font buffers).
-
-### Phase 2: JavaFX Desktop UI Development
-* **Layout Management**:
-    - Deep understanding of `BorderPane`, `SplitPane`, `StackPane`, `VBox`, `HBox`.
-    - Custom sizing policies, layout constraints, and min/pref/max dimensions.
-* **Reactive UI**:
-    - `ObservableList`, `SimpleBooleanProperty`, `SimpleStringProperty`, and change listeners.
-* **Event Handling**:
-    - Mouse event phases (capturing vs. bubbling, `consume()`).
-    - Drag-and-drop mechanics (`DragEvent`, drag-boards, screen-to-local coordinate transformations).
-* **JavaFX CSS Styling**:
-    - How JavaFX CSS works (`-fx-*` properties, selectors, pseudo-classes like `:hover`, `:focused`).
-    - Modular CSS file structures (see `src/main/resources/css/`).
-
-### Phase 3: Swing / AWT & `SwingNode` Interoperability
-* **Dual Event Loops**:
-    - JavaFX has the **JavaFX Application Thread** (`Platform.runLater`).
-    - Swing/AWT has the **Event Dispatch Thread (EDT)** (`SwingUtilities.invokeLater`).
-    - Knowing which thread must execute code interacting with Swing widgets vs. JavaFX nodes is critical to avoid deadlocks.
-* **Event Filtering**:
-    - Intercepting and filtering keys on `SwingNode` to route terminal-specific keystrokes smoothly.
-
-### Phase 4: Terminal Emulation & System Processes (PTY)
-* **Terminal Protocol Basics**:
-    - How VT100 / ANSI escape sequences work (colors, cursor positioning, clear screen).
-    - TTY/PTY concept: pseudo-terminals providing a bidirectional bridge between a shell process and a graphical UI.
-* **JetBrains JediTerm**:
-    - Implementing `TtyConnector` for stream I/O (`PtyTtyConnector` and `SshTtyConnector`).
-    - Text filtering, regex highlighting pipelines, and custom font scaling.
-* **JetBrains Pty4J**:
-    - Spawning Windows (`cmd.exe`, `powershell.exe`, Git Bash, WSL) and Unix shells.
-    - Updating terminal window dimensions (`setPtyDataSize`) when the split pane is resized.
-
-### Phase 5: Remote Networking & SSH Protocols
-* **Apache MINA SSHD**:
-    - Creating SSH clients (`SshClient`), establishing sessions, and handling client authentication.
-    - Opening `ChannelShell`, setting environment variables (`TERM=xterm-256color`), and handling terminal signals.
-    - Keep-alive heartbeat mechanisms to prevent timeout disconnects.
-* **Public Key Cryptography**:
-    - OpenSSH keys, RSA, ECDSA, and modern Ed25519 host keys using BouncyCastle.
-
-### Phase 6: Native OS Integration (Optional / Advanced)
-* **Java Native Access (JNA)**:
-    - Invoking native C/Windows APIs from Java without writing C JNI glue code.
-    - Interacting with `dwmapi.dll` to achieve dark mode window title bars and borderless window snapping on Windows 10/11.
+The old JavaFX sources are still under `src/main/java/com/tinsider/ui` for reference. They are excluded from
+compilation in `pom.xml`.
 
 ---
 
-## 4. Key Features (Prioritized)
+## 5. Development
 
-This is the curated list of T-insider features, ranked by engineering complexity, user-facing importance, and architectural centrality:
+```bash
+# one-time: Electron + frontend dependencies
+npm install
 
-### 1. Terminal Splitting & Dynamic Grid Layout (BSP Tree)
-*   **Description:** Supports infinite horizontal and vertical terminal splitting to create custom grid layouts.
-*   **Under the Hood:** Modeled as a **Binary Space Partitioning (BSP) Split Tree**. `TerminalSplitPane` coordinates split relationships across tree nodes, using `SplitParentNode` (JavaFX `SplitPane` wrappers) and `SplitLeafNode` (holding actual `TerminalPane` elements). Supports drag-and-drop tab-splitting, resize listeners, automatic sibling collapse/cleanup, and seamless focus preservation when closing panes.
+# backend + Vite dev server (HMR) + Electron, all together
+npm run dev
+```
 
-### 2. Advanced Terminal Tab Drag-and-Drop with Animations
-*   **Description:** Rich, interactive tab reordering and drag-to-dock actions with immersive visual indicators.
-*   **Under the Hood:** Orchestrated by `TabDragManager`. Spawns an animated floating snapshot of the tab (`TabGhost`) with premium shadow effects. As you drag, adjacent tabs dynamically slide out of the way via `TabAnimationManager`, and edge auto-scrolling is triggered if hovering near boundaries. Uses DPI-immune scene coordinate calculations to pinpoint drop targets.
+| Command | What it does |
+|:--------|:-------------|
+| `npm run dev` | Runs the backend, the Vite dev server (`:5173`) and Electron with live reload |
+| `npm run dev:backend` | Backend only (`mvnw compile exec:java`) |
+| `npm run dev:frontend` | Vite dev server only |
+| `npm run build:frontend` | Type-checks and builds the frontend into `frontend/dist/` |
+| `npm run build:backend` | Compiles the Java backend |
+| `npm run build` | Both of the above |
+| `npm start` | Opens Electron against an already running backend |
 
-### 3. SSH Client Integration & Modern Cryptography
-*   **Description:** High-performance, secure remote terminal connections that stay alive under any network conditions.
-*   **Under the Hood:** Powered by **Apache MINA SSHD (v2.13.0)**. Employs a robust 15-second heartbeat interval to prevent idle disconnects. Supported by **BouncyCastle** and **I2P EdDSA** providers to seamlessly authenticate with modern OpenSSH credentials, including PEM and Ed25519 host keys.
+After a frontend change, rebuild it (`npm run build:frontend`) when you run through `tinsider.cmd`. The backend serves
+`frontend/dist`, and the launcher only builds when `dist` is missing. Backend changes need a restart of the backend.
 
-### 4. Local Shell Terminal Emulation (PTY)
-*   **Description:** Complete local terminal access with full ANSI support, rich keyboard intercepts, and shell compatibility.
-*   **Under the Hood:** Integrates **JetBrains JediTerm (v3.43)** for ANSI rendering and **Pty4J (v0.12.13)** for native process spawning. Automatically detects and spawns native local shells (CMD, PowerShell, WSL, or Git Bash on Windows; environment shell on Unix). Employs SwingNode event filters to swallow leaks (like JavaFX `Ctrl+C` clashes) and styles custom `JScrollBar` elements to match the selected dark/light theme.
+### Tech stack
 
-### 5. Dynamic Terminal Font Zooming & Layout Scaling
-*   **Description:** Scale the terminal font size dynamically across all active terminal tabs simultaneously. Supports intuitive toolbar buttons and global keyboard shortcuts.
-*   **Under the Hood:** Implemented via reflection-based invocations of JediTerm's internal `reinitFontAndResize` API within `TerminalTabFactory`, allowing dynamic adjustments of the viewport font and bounds at runtime. Includes the following user controls:
-    *   **Toolbar Buttons:** Use the `-`, `[Percentage]`, and `+` buttons on the top toolbar to decrease, reset, or increase the font size.
-    *   **Keyboard Shortcuts:**
-        *   **Zoom In:** `Ctrl + =` or `Ctrl + +` (or Numpad `+`)
-        *   **Zoom Out:** `Ctrl + -` (or Numpad `-`)
-        *   **Reset to 100%:** `Ctrl + 0` (or Numpad `0`)
+| Layer | Technology |
+|:------|:-----------|
+| Desktop shell | Electron 30 |
+| UI | React 18, TypeScript, Vite |
+| Terminal | `@xterm/xterm` 5.5 with fit, search and WebGL addons |
+| Backend | Java 21, Javalin 6.4 |
+| Local PTY | Pty4J 0.12.13 (with JNA) |
+| SSH | Apache MINA SSHD 2.13.0, BouncyCastle 1.78, EdDSA 0.3.0 |
+| Storage | Gson 2.10.1, JSON files |
 
-### 6. Interactive Snippet Management
-*   **Description:** A searchable sidebar accordion and full-grid snippet dashboard to store and execute reusable command blocks.
-*   **Under the Hood:** Serializes snippet configurations as JSON files (`snippets.json` and `packages.json`) via **Google Gson**. Supports two execution paths:
-    *   *Direct Run:* Safely passes the raw command block into the active JediTerm session with an appended carriage return (`\r`) for immediate execution.
-    *   *Paste Only:* Injects the raw string directly into the shell buffer without running it immediately.
+### Local shells on Windows
 
-### 7. Real-Time Word Highlighting & Package Management
-*   **Description:** Highlight custom keywords, search queries, or regular expressions across all active terminal views in real-time, grouped and customized via packages.
-*   **Under the Hood:** 
-    *   *Highlight Models & Serialization:* Managed using `WordHighlight` and `HighlightPackage` models, serialized as standard JSON configurations (`highlights.json` and `packages.json`) through the unified `StorageManager` (utilizing Google Gson).
-    *   *Terminal Hooks & Regex Engine:* Intercepts terminal text streams during rendering using JetBrains JediTerm's drawing pipeline. Supports standard string matching, case-insensitive keyword matches, and full Regex-based pattern highlighting, drawn using custom color hex codes.
-    *   *Stateful Collapsible Sidebar:* Implements custom accordion components using JavaFX `TitledPane` widgets with state-aware class names (`.active-package`, `.inactive-package`). Manages manual folder expansion state persistence using a dynamic `expandedPackageIds` set, and consumes mouse click/press/release events on package eyes to prevent unwanted accordion toggle side effects.
-    *   *Validation & Uniqueness:* Validates package name creations inside `MainApp` and `HighlightDialog` to prevent duplicate packages, raising styled warning dialogs.
-    *   *Cohesive Theming:* Fully supports dynamic custom properties for active/inactive title background colors, opacities, folder icons, titles, and toggle buttons (incorporating dedicated hover and active colors), hot-swapped dynamically when changing themes.
-
-### 8. SSH Host Connection Profile Management
-*   **Description:** Quick-connect host profile database supporting customizable SSH targets, credentials, custom ports, and key files.
-*   **Under the Hood:** Leverages a unified JSON storage backend via `StorageManager` to handle host configuration CRUD operations. Provides parsing support for the standard `ssh://` URI scheme to immediately extract hostname, port, and username details.
-
-### 9. Dynamic UI Customization & Live CSS Hot-Reloading
-*   **Description:** Real-time hot-swappable custom themes and styling.
-*   **Under the Hood:** Custom terminal themes are parsed dynamically from macOS Terminal XML `.plist` files, decoding Base64 floating-point colors and maps them directly to UI components. Includes `LiveReloader` — a background daemon utilizing Java's `WatchService` with a 500ms debounce to automatically hot-reload UI stylesheets during development when themes are modified.
+Git Bash is detected in `C:\Program Files\Git\bin\bash.exe`, `C:\Program Files (x86)\Git\bin\bash.exe`,
+`%USERPROFILE%\AppData\Local\Programs\Git\bin\bash.exe`, or through `bash.exe` / `git.exe` on `PATH`. WSL is
+detected through `C:\Windows\System32\bash.exe`. PowerShell and Command Prompt are always available.
 
 ---
 
-## 5. How to Run
+## 6. Updates
 
-This application is completely self-contained and cross-platform. It requires zero manual configuration or pre-setup!
+The Windows splash screen can pull updates automatically. This is controlled in `splash/launcher.config.properties`:
 
-### Windows
-1. On a fresh clone/pull, double-click **`tinsider.cmd`** first.
-   - This will launch the application and **automatically recreate/self-heal the `T-Insider.lnk` shortcuts** in both the project root directory and directly on your **Windows Desktop**, instantly mapping them to the correct local paths and restoring the custom program icon on your machine!
-2. For all subsequent launches, you can double-click either **`T-Insider.lnk`** (located on your Desktop or in the project folder) or **`tinsider.cmd`**.
+```properties
+auto.update.enabled=true
+target.branch=main
+```
 
-### macOS & Linux
-1. Open a terminal in the project directory.
-2. Make the script executable and run it:
-   ```bash
-   chmod +x tinsider.sh && ./tinsider.sh
-   ```
-3. The script will automatically detect or download a portable JDK 21 for your OS and architecture, then start the application seamlessly.
+`update/auto-update.ps1` fast-forwards the checkout to `origin/<target.branch>`. It does nothing when Git is missing,
+the folder is not a Git repository, HEAD is detached, you are on a different branch, there are uncommitted changes
+or unpushed commits, or a Git operation is in progress. It only ever fast-forwards, so it cannot cause conflicts.
+
+Your `config/` folder is git-ignored and is not touched by an update.
+
+After an update the launcher rebuilds the UI automatically: it stores the git commit of the last frontend build in
+`frontend/dist/.build-commit` and rebuilds (on the splash screen) when `HEAD` differs. `npm install` is re-run only when a
+`package.json` or `package-lock.json` changed. Backend changes are recompiled on every launch. This needs Node.js; if it is
+missing, the splash screen asks you to install it.
 
 ---
 
-## 6. Local Shell Requirements (Windows)
+## 7. Troubleshooting
 
-For **Bash** to be detected and available as a local shell option on Windows, it must be installed in one of the following locations (otherwise, the application dynamically hides the option to prevent PTY creation failures):
-
-1. **System-wide Git Bash**: Installed at `C:\Program Files\Git\bin\bash.exe` or `C:\Program Files (x86)\Git\bin\bash.exe`.
-2. **User-local Git Bash**: Installed at `%USERPROFILE%\AppData\Local\Programs\Git\bin\bash.exe`.
-3. **System Environment PATH**: If `bash.exe` is directly in your system/user `PATH`, or if `git.exe` is in your `PATH` (the application will automatically locate the corresponding `bin\bash.exe` or `usr\bin\bash.exe`).
-4. **WSL (Windows Subsystem for Linux)**: WSL's Bash available at `C:\Windows\System32\bash.exe`.
+| Symptom | What to check |
+|:--------|:--------------|
+| Splash screen says "Node.js is required" | Click **Download Node.js**, install the LTS version, then click **Check Again** (no restart needed). |
+| Electron does not open | Read `logs/npm-install.log` and `logs/npm-install.err.log`; delete `node_modules/` and relaunch to reinstall. |
+| Window opens but is blank or the backend is unreachable | Read `logs/backend.log`. Port `8765` must be free; the launcher stops a stale process on that port. |
+| UI changes do not show up | Restart T-Insider (it rebuilds after an update), or run `npm run build:frontend` and reload. Check `logs/npm-build.log` if the build failed. |
+| Java keeps running after closing the app | Update to the current version; closing the window now stops the backend. |
+| Bash is missing from the shell list | See *Local shells on Windows* above. |

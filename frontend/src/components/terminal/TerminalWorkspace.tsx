@@ -1,0 +1,647 @@
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  SplitPaneView,
+  LayoutNode,
+  TerminalPaneItem,
+  SplitDirection,
+  DropPosition,
+  PaneSlotContext,
+} from './SplitPaneView';
+import { XtermView } from './XtermView';
+import { TerminalTheme, WordHighlight } from '../../types/models';
+import { Codicon } from '../common/Codicon';
+
+export interface TerminalTab {
+  id: string;
+  title: string;
+  root: LayoutNode;
+  activePaneId: string;
+}
+
+interface TerminalWorkspaceProps {
+  tabs: TerminalTab[];
+  activeTabId: string;
+  onSelectTab: (id: string) => void;
+  onCloseTab: (id: string) => void;
+  onNewTab: (type?: 'local' | 'ssh', shell?: string, hostId?: string, title?: string) => void;
+  /** Open the shell/host currently selected in the toolbar dropdown (the (+) tab button). */
+  onAddSelected?: () => void;
+  onUpdateTabs: (tabs: TerminalTab[]) => void;
+  activePaneId: string;
+  onSetActivePaneId: (id: string) => void;
+  theme?: TerminalTheme;
+  highlights?: WordHighlight[];
+  zoomLevel?: number;
+  /** Per-terminal active highlight ids / case overrides (keyed by pane id). */
+  paneHighlights?: Record<string, Set<string>>;
+  paneCase?: Record<string, Set<string>>;
+  /** False while the dashboard is shown; terminals stay alive but hidden. */
+  isVisible?: boolean;
+}
+
+/**
+ * Renders one terminal into a persistent DOM host element. The host is moved
+ * between the pane slot in the active layout and a hidden holder, so the xterm
+ * instance and its websocket session are never torn down by layout changes
+ * (tab switch, split, drag & drop between tabs).
+ */
+const PaneTerminal: React.FC<{
+  pane: TerminalPaneItem;
+  slot: HTMLElement | undefined;
+  hiddenEl: HTMLElement;
+  isActive: boolean;
+  theme?: TerminalTheme;
+  highlights?: WordHighlight[];
+  zoomLevel: number;
+  activeIds?: Set<string>;
+  caseIds?: Set<string>;
+  onTitleChange: (paneId: string, title: string) => void;
+  onClose: (paneId: string) => void;
+}> = ({ pane, slot, hiddenEl, isActive, theme, highlights, zoomLevel, activeIds, caseIds, onTitleChange, onClose }) => {
+  const host = useMemo(() => {
+    const el = document.createElement('div');
+    el.style.width = '100%';
+    el.style.height = '100%';
+    return el;
+  }, []);
+
+  useLayoutEffect(() => {
+    const target = slot ?? hiddenEl;
+    if (host.parentElement !== target) target.appendChild(host);
+  }, [slot, hiddenEl, host]);
+
+  useLayoutEffect(() => () => host.remove(), [host]);
+
+  return createPortal(
+    <XtermView
+      options={{ sessionId: pane.id, type: pane.type as 'local' | 'ssh', shell: pane.shell, hostId: pane.hostId }}
+      theme={theme}
+      highlights={highlights}
+      activeHighlightIds={activeIds}
+      caseInsensitiveIds={caseIds}
+      isActive={isActive}
+      zoomLevel={zoomLevel}
+      onTitleChange={(title) => onTitleChange(pane.id, title)}
+      onClose={() => onClose(pane.id)}
+    />,
+    host
+  );
+};
+
+export const TerminalWorkspace: React.FC<TerminalWorkspaceProps> = ({
+  tabs,
+  activeTabId,
+  onSelectTab,
+  onCloseTab,
+  onNewTab,
+  onAddSelected,
+  onUpdateTabs,
+  activePaneId,
+  onSetActivePaneId,
+  theme,
+  highlights,
+  zoomLevel = 100,
+  paneHighlights,
+  paneCase,
+  isVisible = true,
+}) => {
+  const currentTab = tabs.find((t) => t.id === activeTabId) || tabs[0];
+
+  // Terminal slots registered by the visible layout leaves
+  const [slots, setSlots] = useState<Map<string, HTMLElement>>(new Map());
+  const [hiddenEl, setHiddenEl] = useState<HTMLDivElement | null>(null);
+
+  const registerSlot = useCallback((paneId: string, el: HTMLElement | null) => {
+    setSlots((prev) => {
+      if (el ? prev.get(paneId) === el : !prev.has(paneId)) return prev;
+      const next = new Map(prev);
+      if (el) next.set(paneId, el);
+      else next.delete(paneId);
+      return next;
+    });
+  }, []);
+
+  // Tab drag & drop state
+  const [dragTabId, setDragTabId] = useState<string | null>(null);
+  const [dropIndicator, setDropIndicator] = useState<{ index: number; side: 'before' | 'after' } | null>(null);
+  const tabBarRef = useRef<HTMLDivElement>(null);
+  const [tabBarWidth, setTabBarWidth] = useState(0);
+  // Same width for every tab (like the JavaFX tab pane): max 120px, shrinking as more tabs are opened
+  const tabWidth = Math.round(Math.min(120, Math.max(40, tabBarWidth > 0 ? (tabBarWidth - 26 - 34) / Math.max(1, tabs.length) : 120)));
+
+  const allPanes = useMemo(() => {
+    const result: { pane: TerminalPaneItem; tabId: string }[] = [];
+    tabs.forEach((t) =>
+      collectPanes(t.root).forEach((pane) => {
+        if (pane.type !== 'empty') result.push({ pane, tabId: t.id });
+      })
+    );
+    return result;
+  }, [tabs]);
+
+  useEffect(() => {
+    const el = tabBarRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setTabBarWidth(el.clientWidth));
+    ro.observe(el);
+    setTabBarWidth(el.clientWidth);
+    return () => ro.disconnect();
+  }, [tabs.length === 0]);
+
+  const handleSplitPane = (paneId: string, direction: SplitDirection) => {
+    if (!currentTab) return;
+
+    const newPaneId = 'term_' + Math.random().toString(36).substring(2, 9);
+    const targetPane = findPane(currentTab.root, paneId);
+    // The placeholder remembers which session "Duplicate Session" should open (same as JavaFX parent template)
+    let template: TerminalPaneItem['template'];
+    if (targetPane?.type === 'empty') {
+      template = targetPane.template;
+    } else if (targetPane) {
+      template = { type: targetPane.type as 'local' | 'ssh', shell: targetPane.shell, hostId: targetPane.hostId, title: targetPane.title };
+    }
+    const newPaneItem: TerminalPaneItem = {
+      id: newPaneId,
+      title: 'Drop Tab Here',
+      type: 'empty',
+      template,
+    };
+
+    const newRoot = splitInTree(currentTab.root, paneId, direction, newPaneItem);
+    const updatedTabs = tabs.map((t) => {
+      if (t.id === currentTab.id) {
+        return {
+          ...t,
+          root: newRoot,
+          activePaneId: newPaneId,
+        };
+      }
+      return t;
+    });
+
+    onUpdateTabs(updatedTabs);
+    onSetActivePaneId(newPaneId);
+  };
+
+  /** "Duplicate Session" on an empty placeholder: start a copy of the pane it was split from. */
+  const handleDuplicateEmptyPane = (paneId: string) => {
+    const tab = tabs.find((t) => findPane(t.root, paneId));
+    if (!tab) return;
+    const target = findPane(tab.root, paneId);
+    const tpl = target?.template || { type: 'local' as const, shell: 'CMD', title: 'Local CMD' };
+    const newRoot = replaceLeaf(tab.root, paneId, () => ({
+      type: 'leaf',
+      pane: { id: paneId, title: tpl.title, originalTitle: tpl.title, type: tpl.type, shell: tpl.shell, hostId: tpl.hostId },
+    }));
+    onUpdateTabs(tabs.map((t) => (t.id === tab.id ? { ...t, root: newRoot, activePaneId: paneId } : t)));
+    onSetActivePaneId(paneId);
+  };
+
+  const handleClosePane = (paneId: string) => {
+    const tab = tabs.find((t) => findPane(t.root, paneId));
+    if (!tab) return;
+
+    const newRoot = removeFromTree(tab.root, paneId);
+    if (!newRoot) {
+      // Last pane in tab closed -> close tab
+      onCloseTab(tab.id);
+    } else {
+      const remainingPane = findFirstPane(newRoot);
+      const updatedTabs = tabs.map((t) => {
+        if (t.id === tab.id) {
+          return {
+            ...t,
+            root: newRoot,
+            activePaneId: remainingPane ? remainingPane.id : '',
+          };
+        }
+        return t;
+      });
+      onUpdateTabs(updatedTabs);
+      if (remainingPane && tab.id === currentTab?.id) {
+        onSetActivePaneId(remainingPane.id);
+      }
+    }
+  };
+
+  /** Temporary rename done by the user: only the pane header changes. */
+  const handleRenamePane = (paneId: string, newTitle: string) => {
+    const tab = tabs.find((t) => findPane(t.root, paneId));
+    if (!tab) return;
+    const rename = (node: LayoutNode): LayoutNode =>
+      node.type === 'leaf'
+        ? node.pane.id === paneId
+          ? { ...node, pane: { ...node.pane, title: newTitle } }
+          : node
+        : { ...node, first: rename(node.first), second: rename(node.second) };
+    onUpdateTabs(tabs.map((t) => (t.id === tab.id ? { ...t, root: rename(t.root) } : t)));
+  };
+
+  const handleTitleChange = (paneId: string, newTitle: string) => {
+    const tab = tabs.find((t) => findPane(t.root, paneId));
+    if (!tab) return;
+
+    const updateTitle = (node: LayoutNode): LayoutNode => {
+      if (node.type === 'leaf') {
+        if (node.pane.id === paneId) {
+          const p = node.pane;
+          const wasRenamed = !!p.originalTitle && p.originalTitle !== p.title;
+          return { ...node, pane: { ...p, title: wasRenamed ? p.title : newTitle, originalTitle: wasRenamed ? p.originalTitle : newTitle } };
+        }
+        return node;
+      }
+      return {
+        ...node,
+        first: updateTitle(node.first),
+        second: updateTitle(node.second),
+      };
+    };
+
+    const newRoot = updateTitle(tab.root);
+    const updatedTabs = tabs.map((t) => {
+      if (t.id === tab.id) {
+        const isTabMainPane = tab.root.type === 'leaf' && tab.root.pane.id === paneId;
+        return {
+          ...t,
+          title: isTabMainPane ? newTitle : t.title,
+          root: newRoot,
+        };
+      }
+      return t;
+    });
+    onUpdateTabs(updatedTabs);
+  };
+
+  // XtermView captures its callbacks once per session, so route them through refs to avoid stale state
+  const latestHandlers = useRef({ handleTitleChange, handleClosePane });
+  latestHandlers.current = { handleTitleChange, handleClosePane };
+  const stableTitleChange = useCallback((id: string, t: string) => latestHandlers.current.handleTitleChange(id, t), []);
+  const stableClose = useCallback((id: string) => latestHandlers.current.handleClosePane(id), []);
+
+  // ---- Tab drag & drop -------------------------------------------------
+
+  const clearDrag = () => {
+    setDragTabId(null);
+    setDropIndicator(null);
+  };
+
+  const handleTabDragOver = (e: React.DragEvent<HTMLDivElement>, index: number) => {
+    if (!dragTabId) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    const rect = e.currentTarget.getBoundingClientRect();
+    const side = e.clientX < rect.left + rect.width / 2 ? 'before' : 'after';
+    setDropIndicator((prev) => (prev && prev.index === index && prev.side === side ? prev : { index, side }));
+  };
+
+  const handleTabDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!dragTabId || !dropIndicator) return clearDrag();
+
+    const fromIndex = tabs.findIndex((t) => t.id === dragTabId);
+    let toIndex = dropIndicator.index + (dropIndicator.side === 'after' ? 1 : 0);
+    if (fromIndex !== -1) {
+      if (fromIndex < toIndex) toIndex -= 1;
+      if (fromIndex !== toIndex) {
+        const reordered = [...tabs];
+        const [moved] = reordered.splice(fromIndex, 1);
+        reordered.splice(toIndex, 0, moved);
+        onUpdateTabs(reordered);
+      }
+    }
+    clearDrag();
+  };
+
+  /** Drop a dragged tab onto an edge of a pane: split that pane and adopt the tab's terminals. */
+  const handleDropTabOnPane = (targetPaneId: string, position: DropPosition | 'center') => {
+    const dragged = tabs.find((t) => t.id === dragTabId);
+    clearDrag();
+    if (!dragged || !currentTab || dragged.id === currentTab.id) return;
+    if (!findPane(currentTab.root, targetPaneId)) return;
+
+    const targetPane = findPane(currentTab.root, targetPaneId);
+    const adoptActive = findPane(dragged.root, dragged.activePaneId)
+      ? dragged.activePaneId
+      : findFirstPane(dragged.root)?.id || targetPaneId;
+
+    // Dropping onto an empty placeholder adopts the tab in place (replaces the placeholder)
+    if (position === 'center' || targetPane?.type === 'empty') {
+      if (targetPane?.type !== 'empty') return;
+      const adoptedRoot = replaceLeaf(currentTab.root, targetPaneId, () => dragged.root);
+      onUpdateTabs(
+        tabs
+          .filter((t) => t.id !== dragged.id)
+          .map((t) => (t.id === currentTab.id ? { ...t, root: adoptedRoot, activePaneId: adoptActive } : t))
+      );
+      onSelectTab(currentTab.id);
+      onSetActivePaneId(adoptActive);
+      return;
+    }
+
+    const direction: SplitDirection = position === 'left' || position === 'right' ? 'horizontal' : 'vertical';
+    const draggedFirst = position === 'left' || position === 'top';
+
+    const newRoot = replaceLeaf(currentTab.root, targetPaneId, (leaf) => ({
+      type: 'split',
+      direction,
+      ratio: 0.5,
+      first: draggedFirst ? dragged.root : leaf,
+      second: draggedFirst ? leaf : dragged.root,
+    }));
+
+    const adoptedActivePane = findPane(dragged.root, dragged.activePaneId)
+      ? dragged.activePaneId
+      : findFirstPane(dragged.root)?.id || targetPaneId;
+
+    const updatedTabs = tabs
+      .filter((t) => t.id !== dragged.id)
+      .map((t) => (t.id === currentTab.id ? { ...t, root: newRoot, activePaneId: adoptedActivePane } : t));
+
+    onUpdateTabs(updatedTabs);
+    onSelectTab(currentTab.id);
+    onSetActivePaneId(adoptedActivePane);
+  };
+
+  // Abort drag cleanly if the dragged tab disappears
+  useEffect(() => {
+    if (dragTabId && !tabs.some((t) => t.id === dragTabId)) clearDrag();
+  }, [tabs, dragTabId]);
+
+  const slotContext = useMemo(
+    () => ({
+      registerSlot,
+      tabDropEnabled: !!dragTabId && !!currentTab && dragTabId !== currentTab.id,
+      onDropTabOnPane: handleDropTabOnPane,
+      onDuplicateEmptyPane: handleDuplicateEmptyPane,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [registerSlot, dragTabId, currentTab?.id, tabs]
+  );
+
+  const defaultCase = useMemo(
+    () => new Set((highlights || []).filter((h) => h.caseInsensitive).map((h) => h.id)),
+    [highlights]
+  );
+
+  const terminals = hiddenEl
+    ? allPanes.map(({ pane, tabId }) => (
+        <PaneTerminal
+          key={pane.id}
+          pane={pane}
+          slot={tabId === currentTab?.id ? slots.get(pane.id) : undefined}
+          hiddenEl={hiddenEl}
+          isActive={isVisible && tabId === currentTab?.id && pane.id === activePaneId}
+          theme={theme}
+          highlights={highlights}
+          zoomLevel={zoomLevel}
+          activeIds={paneHighlights?.[pane.id]}
+          caseIds={paneCase?.[pane.id] ?? defaultCase}
+          onTitleChange={stableTitleChange}
+          onClose={stableClose}
+        />
+      ))
+    : null;
+
+  const hiddenHost = <div ref={setHiddenEl} style={{ display: 'none' }} />;
+
+  if (!currentTab || tabs.length === 0) {
+    return (
+      <div
+        style={{
+          flex: 1,
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 12,
+          color: 'var(--text-muted)',
+          backgroundColor: 'var(--bg-primary)',
+        }}
+      >
+        {hiddenHost}
+        <Codicon name="terminal" size={48} color="var(--border-card)" />
+        <p style={{ fontSize: 14 }}>No active terminal sessions</p>
+        <button className="button" onClick={() => onNewTab('local', 'PowerShell')}>
+          <Codicon name="add" size={13} color="var(--accent-cyan)" />
+          <span>Open Local Terminal</span>
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      style={{
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+        backgroundColor: 'var(--bg-primary)',
+      }}
+    >
+      {hiddenHost}
+      {terminals}
+
+      {/* Workspace Tab Bar matching JavaFX TabHeader */}
+      <div
+        ref={tabBarRef}
+        onDragOver={(e) => {
+          if (dragTabId) e.preventDefault();
+        }}
+        onDrop={handleTabDrop}
+        style={{
+          height: 28,
+          backgroundColor: 'var(--tab-header-bg, #11172a)',
+          borderBottom: '1px solid var(--tab-header-border, #161B30)',
+          display: 'flex',
+          alignItems: 'flex-end',
+          padding: '4px 20px 0 3px',
+          gap: 2,
+          overflowX: 'auto',
+          userSelect: 'none',
+        }}
+      >
+        {tabs.map((tab, index) => {
+          const isActive = tab.id === activeTabId;
+          const isDragged = tab.id === dragTabId;
+          const indicator = dropIndicator && dropIndicator.index === index && !isDragged ? dropIndicator.side : null;
+          return (
+            <div
+              key={tab.id}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', tab.id);
+                setDragTabId(tab.id);
+              }}
+              onDragEnd={clearDrag}
+              onDragOver={(e) => handleTabDragOver(e, index)}
+              onDrop={handleTabDrop}
+              onClick={() => {
+                onSelectTab(tab.id);
+                onSetActivePaneId(tab.activePaneId);
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 6,
+                padding: '3px 10px',
+                height: 24,
+                width: tabWidth,
+                minWidth: tabWidth,
+                maxWidth: tabWidth,
+                boxSizing: 'border-box',
+                flexShrink: 0,
+                borderRadius: '4px 4px 4px 4px',
+                backgroundColor: isActive ? 'var(--tab-active-bg, #090F22)' : 'var(--tab-inactive-bg, transparent)',
+                borderTop: isActive ? '2px solid var(--tab-active-border, #00adb5)' : '2px solid transparent',
+                borderLeft: indicator === 'before' ? '2px solid var(--tab-active-border, #00adb5)' : undefined,
+                borderRight: indicator === 'after' ? '2px solid var(--tab-active-border, #00adb5)' : undefined,
+                color: isActive ? 'var(--tab-active-fg, #00adb5)' : 'var(--tab-inactive-fg, #94a3b8)',
+                fontSize: 11,
+                cursor: 'default',
+                whiteSpace: 'nowrap',
+                opacity: isDragged ? 0.4 : 1,
+                transition: 'background-color 0.12s ease',
+              }}
+              onMouseEnter={(e) => {
+                if (!isActive) e.currentTarget.style.backgroundColor = 'var(--tab-hover-bg, #161B30)';
+              }}
+              onMouseLeave={(e) => {
+                if (!isActive) e.currentTarget.style.backgroundColor = 'var(--tab-inactive-bg, transparent)';
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5, overflow: 'hidden', flex: 1, minWidth: 0 }}>
+                <Codicon
+                  name="terminal"
+                  size={11}
+                  color={isActive ? 'var(--tab-active-fg, #00adb5)' : 'var(--tab-inactive-fg, #94a3b8)'}
+                />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }} title={tab.title}>{tab.title}</span>
+              </div>
+              <button
+                className={`tab-close-btn ${isActive ? 'active' : ''}`}
+                draggable={false}
+                style={{ padding: 1, width: 14, height: 14 }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onCloseTab(tab.id);
+                }}
+              >
+                <Codicon name="close" size={10} />
+              </button>
+            </div>
+          );
+        })}
+
+        {/* Add Tab (+) Button */}
+        <button
+          className="tab-plus-btn"
+          title="New Terminal"
+          style={{
+            width: 24,
+            height: 24,
+            padding: 0,
+            fontWeight: 'bold',
+            fontSize: 14,
+            borderRadius: '4px 4px 0 0',
+            marginLeft: 2,
+          }}
+          onClick={() => (onAddSelected ? onAddSelected() : onNewTab('local', 'PowerShell'))}
+        >
+          +
+        </button>
+      </div>
+
+      {/* Workspace Active Split Root */}
+      <div style={{ flex: 1, position: 'relative', overflow: 'hidden', padding: 2, backgroundColor: 'var(--split-pane-bg, #090F22)' }}>
+        <PaneSlotContext.Provider value={slotContext}>
+          <SplitPaneView
+            node={currentTab.root}
+            activePaneId={activePaneId}
+            onFocusPane={onSetActivePaneId}
+            onSplitPane={handleSplitPane}
+            onClosePane={handleClosePane}
+            onTitleChange={handleTitleChange}
+            onRenamePane={handleRenamePane}
+            theme={theme}
+            highlights={highlights}
+            zoomLevel={zoomLevel}
+          />
+        </PaneSlotContext.Provider>
+      </div>
+    </div>
+  );
+};
+
+// Tree Helper Functions
+function collectPanes(node: LayoutNode): TerminalPaneItem[] {
+  if (node.type === 'leaf') return [node.pane];
+  return [...collectPanes(node.first), ...collectPanes(node.second)];
+}
+
+function findPane(node: LayoutNode, id: string): TerminalPaneItem | null {
+  if (node.type === 'leaf') {
+    return node.pane.id === id ? node.pane : null;
+  }
+  return findPane(node.first, id) || findPane(node.second, id);
+}
+
+function findFirstPane(node: LayoutNode): TerminalPaneItem | null {
+  if (node.type === 'leaf') return node.pane;
+  return findFirstPane(node.first) || findFirstPane(node.second);
+}
+
+function replaceLeaf(
+  node: LayoutNode,
+  targetId: string,
+  replacer: (leaf: LayoutNode) => LayoutNode
+): LayoutNode {
+  if (node.type === 'leaf') {
+    return node.pane.id === targetId ? replacer(node) : node;
+  }
+  return {
+    ...node,
+    first: replaceLeaf(node.first, targetId, replacer),
+    second: replaceLeaf(node.second, targetId, replacer),
+  };
+}
+
+function splitInTree(
+  node: LayoutNode,
+  targetId: string,
+  direction: SplitDirection,
+  newPane: TerminalPaneItem
+): LayoutNode {
+  return replaceLeaf(node, targetId, (leaf) => ({
+    type: 'split',
+    direction,
+    ratio: 0.5,
+    first: leaf,
+    second: { type: 'leaf', pane: newPane },
+  }));
+}
+
+function removeFromTree(node: LayoutNode, targetId: string): LayoutNode | null {
+  if (node.type === 'leaf') {
+    return node.pane.id === targetId ? null : node;
+  }
+
+  const newFirst = removeFromTree(node.first, targetId);
+  const newSecond = removeFromTree(node.second, targetId);
+
+  if (!newFirst && !newSecond) return null;
+  if (!newFirst) return newSecond;
+  if (!newSecond) return newFirst;
+
+  return {
+    ...node,
+    first: newFirst,
+    second: newSecond,
+  };
+}

@@ -110,14 +110,85 @@ fi
 # Ensure maven wrapper is executable
 chmod +x "${SCRIPT_DIR}/mvnw"
 
-echo "[INFO] Executing application via Maven Wrapper..."
+mkdir -p "${SCRIPT_DIR}/logs"
+# Work out whether the UI must be (re)built: first run, or the code changed since the last build (git pull / update)
+NEED_BUILD=0
+NEED_DEPS=0
+CUR_COMMIT=""
+BUILT_COMMIT=""
+STAMP_FILE="${SCRIPT_DIR}/frontend/dist/.build-commit"
+if command -v git >/dev/null 2>&1 && [ -d "${SCRIPT_DIR}/.git" ]; then
+    CUR_COMMIT="$(git -C "$SCRIPT_DIR" rev-parse HEAD 2>/dev/null || true)"
+fi
+[ ! -f "${SCRIPT_DIR}/frontend/dist/index.html" ] && NEED_BUILD=1
+if [ -n "$CUR_COMMIT" ]; then
+    [ -f "$STAMP_FILE" ] && BUILT_COMMIT="$(head -n 1 "$STAMP_FILE" | tr -d '[:space:]')"
+    [ "$BUILT_COMMIT" != "$CUR_COMMIT" ] && NEED_BUILD=1
+fi
+# Reinstall npm packages only when a package manifest changed since the last build
+if [ "$NEED_BUILD" = "1" ] && [ -n "$BUILT_COMMIT" ]; then
+    git -C "$SCRIPT_DIR" diff --quiet "$BUILT_COMMIT" "$CUR_COMMIT" -- package.json package-lock.json frontend/package.json frontend/package-lock.json >/dev/null 2>&1 || NEED_DEPS=1
+fi
+
+# Node.js is only required to install dependencies / build the UI
+if [ ! -d "${SCRIPT_DIR}/node_modules/electron" ] || [ ! -d "${SCRIPT_DIR}/frontend/node_modules" ] || [ "$NEED_BUILD" = "1" ] || [ "$NEED_DEPS" = "1" ]; then
+    if ! command -v npm >/dev/null 2>&1; then
+        echo "[ERROR] Node.js / npm was not found. T-Insider needs Node.js 18+ to run its desktop app."
+        echo "        Install it from https://nodejs.org and start T-Insider again."
+        exit 1
+    fi
+fi
+
+# Install Electron + frontend dependencies on first run (or after node_modules was deleted)
+if [ ! -d "${SCRIPT_DIR}/node_modules/electron" ]; then
+    echo "[INFO] Installing desktop app dependencies (first run, this can take a few minutes)..."
+    (cd "$SCRIPT_DIR" && npm install >> "${SCRIPT_DIR}/logs/npm-install.log" 2>&1)
+elif [ "$NEED_DEPS" = "1" ]; then
+    echo "[INFO] Updating dependencies..."
+    (cd "$SCRIPT_DIR" && npm install >> "${SCRIPT_DIR}/logs/npm-install.log" 2>&1)
+fi
+if [ ! -d "${SCRIPT_DIR}/frontend/node_modules" ]; then
+    echo "[INFO] Installing frontend dependencies..."
+    (cd "${SCRIPT_DIR}/frontend" && npm install >> "${SCRIPT_DIR}/logs/npm-install.log" 2>&1)
+fi
+
+# Build the frontend on first run and after every update (code changed since the last build)
+if [ "$NEED_BUILD" = "1" ]; then
+    echo "[INFO] Building frontend..."
+    if (cd "${SCRIPT_DIR}/frontend" && npm run build >> "${SCRIPT_DIR}/logs/npm-build.log" 2>&1); then
+        # Remember which commit this build belongs to, only when the build succeeded
+        if [ -n "$CUR_COMMIT" ] && [ -f "${SCRIPT_DIR}/frontend/dist/index.html" ]; then
+            echo "$CUR_COMMIT" > "$STAMP_FILE"
+        fi
+    else
+        echo "[WARN] Frontend build failed - see logs/npm-build.log"
+    fi
+fi
+
+echo "[INFO] Executing headless backend via Maven Wrapper..."
 cd "$SCRIPT_DIR"
 mkdir -p "${SCRIPT_DIR}/logs"
 
-if [ "$1" = "-b" ] || [ "$1" = "--background" ] || [ "$1" = "-hidden" ]; then
-    echo "[INFO] Launching T-Insider in the background. Terminal will close..."
-    nohup ./mvnw clean compile javafx:run >/dev/null 2>&1 &
-    exit 0
+# Start backend in background if not already running
+if ! nc -z 127.0.0.1 8765 >/dev/null 2>&1; then
+    nohup ./mvnw compile exec:java > "${SCRIPT_DIR}/logs/backend.log" 2>&1 &
+    echo "[INFO] Waiting for backend server on http://localhost:8765..."
+    for i in {1..30}; do
+        if nc -z 127.0.0.1 8765 >/dev/null 2>&1; then
+            break
+        fi
+        sleep 0.5
+    done
+fi
+
+echo "[INFO] Launching T-Insider desktop app..."
+# Always run inside the Electron app. There is intentionally NO browser fallback:
+# the backend is also reachable at http://localhost:8765 for anyone who opens that link manually.
+if [ -x "${SCRIPT_DIR}/node_modules/.bin/electron" ]; then
+    "${SCRIPT_DIR}/node_modules/.bin/electron" "${SCRIPT_DIR}/electron/main.cjs" &
 else
-    ./mvnw clean compile javafx:run 2>&1 | tee "${SCRIPT_DIR}/logs/start.log"
+    echo "[ERROR] The Electron desktop runtime is not installed (npm install may have failed)."
+    echo "        See logs/npm-install.log, fix the problem and start T-Insider again."
+    echo "        The backend is running; you can still open http://localhost:8765 in a browser manually."
+    exit 1
 fi

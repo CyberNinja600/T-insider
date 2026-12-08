@@ -1,0 +1,21 @@
+{
+  "name": "t-insider",
+  "version": "1.0.0",
+  "description": "T-Insider SSH & Terminal Workspace with Chromium Frontend",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "postinstall": "cd frontend && npm install",
+    "dev:backend": "mvnw.cmd compile exec:java",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev": "concurrently -n \"backend,frontend,electron\" -c \"blue,green,magenta\" \"npm run dev:backend\" \"npm run dev:frontend\" \"wait-on http://localhost:5173 && electron .\"",
+    "build:frontend": "cd frontend && npm run build",
+    "build:backend": "mvnw.cmd clean compile",
+    "build": "npm run build:frontend && npm run build:backend",
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "electron": "^30.0.0",
+    "wait-on": "^7.2.0"
+  }
+}
