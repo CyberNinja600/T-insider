@@ -98,6 +98,7 @@ export const XtermView: React.FC<XtermViewProps> = ({
   const highlighterRef = useRef<TerminalHighlighter | null>(null);
   const searchRef = useRef<SearchAddon | null>(null);
   const findInputRef = useRef<HTMLInputElement>(null);
+  const [loading, setLoading] = useState(true);
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState('');
   const [findCase, setFindCase] = useState(false);
@@ -219,10 +220,12 @@ export const XtermView: React.FC<XtermViewProps> = ({
         if (onTitleChange) onTitleChange(title);
       },
       () => {
+        setLoading(false);
         term.writeln('\r\n\x1b[90m[Session Disconnected]\x1b[0m');
         if (onClose) onClose();
       },
       (err) => {
+        setLoading(false);
         term.writeln(`\r\n\x1b[31m[Error] ${err}\x1b[0m`);
       }
     );
@@ -230,6 +233,7 @@ export const XtermView: React.FC<XtermViewProps> = ({
     // Resizes sent before the backend spawned the session are dropped, so
     // re-sync the real size once the session is up (fixes small initial local terminals).
     socket.onConnected = () => {
+      setLoading(false);
       try {
         safeFit(fitAddon, containerRef.current);
         if (term.cols && term.rows) socket.resize(term.cols, term.rows);
@@ -440,6 +444,11 @@ export const XtermView: React.FC<XtermViewProps> = ({
       onContextMenu={handleContextMenu}
     >
     {contextMenu.menu}
+    {loading && (
+      <div className="terminal-loading" aria-label="Connecting">
+        <div className="loader-ring" />
+      </div>
+    )}
     {findOpen && (
       <div className="terminal-find-bar" onMouseDown={(e) => e.stopPropagation()}>
         <input

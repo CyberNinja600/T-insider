@@ -65,6 +65,9 @@ export function applyTheme(theme: TerminalTheme, gradientsEnabled: boolean = fal
   const text = toHex(theme.foreground, '#e2e8f0');
   const cursor = toHex(theme.cursor, '#00adb5');
   const selection = toHex(theme.selection, '#161B30');
+  try {
+    localStorage.setItem('tinsider.bootTheme', JSON.stringify({ bg, cursor }));
+  } catch {}
 
   // Opacities
   const appWinBgOpacity = 1.0;
@@ -601,6 +604,7 @@ export function applyTheme(theme: TerminalTheme, gradientsEnabled: boolean = fal
   setv('--pkg-title', getThemeColor(theme, 'highlights.sidebar.package.title', text));
   setv('--pkg-title-hover', getThemeColor(theme, 'highlights.sidebar.package.title.hover', text));
   setv('--pkg-title-active', getThemeColor(theme, 'highlights.sidebar.package.title.active', text));
+  setv('--terminal-cursor', termCursor);
   setv('--pkg-eye-active', getThemeColor(theme, 'highlights.sidebar.package.eye.active', cursor));
   setv('--pkg-eye-inactive', getThemeColor(theme, 'highlights.sidebar.package.eye.inactive', selection));
   setv('--pkg-content-bg', toRgba(sideContentBg, 0.15));

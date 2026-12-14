@@ -168,10 +168,10 @@ public class ThemeManager {
 
         // Always include default space blue
         list.add(0, new TerminalTheme("Default Space Blue",
-                new Color(9, 15, 34),
-                new Color(226, 232, 240),
-                new Color(0, 173, 181),
-                new Color(22, 27, 48)));
+                new Color(8, 9, 14),
+                new Color(205, 217, 225),
+                new Color(205, 217, 225),
+                new Color(27, 30, 46)));
 
         return list;
     }
