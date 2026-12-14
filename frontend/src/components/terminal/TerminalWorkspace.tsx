@@ -165,7 +165,7 @@ export const TerminalWorkspace: React.FC<TerminalWorkspaceProps> = ({
       cancelAnimationFrame(raf2);
     };
   }, [freshTabIds.join('|')]);
-  // Same width for every tab (like the JavaFX tab pane): max 120px, shrinking as more tabs are opened
+  // Same width for every tab: max 120px, shrinking as more tabs are opened
   const visibleTabCount = Math.max(1, tabs.length - closingTabs.size);
   const tabWidth = Math.round(Math.min(120, Math.max(40, tabBarWidth > 0 ? (tabBarWidth - 26 - 34) / visibleTabCount : 120)));
 
@@ -193,7 +193,7 @@ export const TerminalWorkspace: React.FC<TerminalWorkspaceProps> = ({
 
     const newPaneId = 'term_' + Math.random().toString(36).substring(2, 9);
     const targetPane = findPane(currentTab.root, paneId);
-    // The placeholder remembers which session "Duplicate Session" should open (same as JavaFX parent template)
+    // The placeholder remembers which session "Duplicate Session" should open
     let template: TerminalPaneItem['template'];
     if (targetPane?.type === 'empty') {
       template = targetPane.template;
@@ -509,7 +509,7 @@ export const TerminalWorkspace: React.FC<TerminalWorkspaceProps> = ({
       {hiddenHost}
       {terminals}
 
-      {/* Workspace Tab Bar matching JavaFX TabHeader */}
+      {/* Workspace tab bar */}
       <div
         ref={tabBarRef}
         onDragOver={(e) => {

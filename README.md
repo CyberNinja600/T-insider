@@ -146,7 +146,6 @@ it matters to you, and remember it contains host passwords in clear text.
 |:-------|:-----|:--------|
 | GET | `/api/status` | Health check and active session count |
 | GET | `/api/shells` | Local shells detected on this machine |
-| GET / DELETE | `/api/sessions`, `/api/sessions/{id}` | List and close active sessions |
 | GET / POST / DELETE | `/api/hosts` | Host profiles |
 | GET / POST / DELETE | `/api/snippets`, `/api/packages` | Snippets and snippet packages |
 | GET / POST / DELETE | `/api/highlights`, `/api/highlight-packages` | Highlight rules and packages |
@@ -167,7 +166,7 @@ tinsider.cmd / tinsider.sh   launchers (Windows / Linux, macOS)
 electron/                    Electron main process and preload script
 frontend/                    React + TypeScript UI (src/components, src/utils, src/api, src/styles)
 src/main/java/com/tinsider/  backend: server, terminal, storage, model, config
-src/main/resources/          icons, codicon font and legacy assets
+src/main/resources/          app icon and codicon font
 splash/                      Windows splash screen and JDK / dependency install scripts
 update/                      Git auto-update script
 bundled-themes/              themes shipped with the app (tracked in git)
@@ -176,9 +175,6 @@ config/                      your data (git-ignored)
 logs/                        launcher, backend and install logs (git-ignored)
 plan/                        migration notes
 ```
-
-The old JavaFX sources are still under `src/main/java/com/tinsider/ui` for reference. They are excluded from
-compilation in `pom.xml`.
 
 ---
 

@@ -82,7 +82,7 @@ const ContextMenuView: React.FC<{ state: MenuState; onClose: () => void }> = ({ 
   );
 };
 
-/** Right-click menu like the JavaFX ContextMenu on host / snippet / highlight cards. */
+/** Right-click context menu (host / snippet / highlight cards, terminal). */
 export function useContextMenu() {
   const [state, setState] = useState<MenuState | null>(null);
 

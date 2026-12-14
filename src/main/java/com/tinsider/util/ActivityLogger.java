@@ -52,18 +52,6 @@ public class ActivityLogger {
         });
     }
 
-    public static void logUserAction(String action, String details) {
-        log("INFO", "USER_ACTION", String.format("%s: %s", action, details));
-    }
-
-    public static void logTerminalFocusChange(String terminalName, String details) {
-        log("INFO", "TERMINAL_FOCUS", String.format("[%s] %s", terminalName, details));
-    }
-
-    public static void logTerminalDeath(String terminalName, String reason) {
-        log("WARN", "TERMINAL_DEATH", String.format("[%s] %s", terminalName, reason));
-    }
-
     public static void logTerminalChange(String terminalName, String action, String details) {
         log("INFO", "TERMINAL_CHANGE", String.format("[%s] %s: %s", terminalName, action, details));
     }

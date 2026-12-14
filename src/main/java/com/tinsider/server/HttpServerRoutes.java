@@ -5,10 +5,8 @@ import com.google.gson.GsonBuilder;
 import com.tinsider.model.*;
 import com.tinsider.storage.StorageManager;
 import com.tinsider.terminal.TerminalManager;
-import com.tinsider.terminal.TerminalSession;
 import io.javalin.Javalin;
 
-import java.io.File;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -29,25 +27,6 @@ public class HttpServerRoutes {
         // Shells
         app.get("/api/shells", ctx -> {
             ctx.result(gson.toJson(TerminalManager.getInstance().detectAvailableShells())).contentType("application/json");
-        });
-
-        // Active Sessions
-        app.get("/api/sessions", ctx -> {
-            List<Map<String, Object>> sessions = TerminalManager.getInstance().getAllSessions().stream().map(s -> {
-                Map<String, Object> map = new HashMap<>();
-                map.put("id", s.getSessionId());
-                map.put("title", s.getTitle());
-                map.put("type", s.getType());
-                map.put("alive", s.isAlive());
-                return map;
-            }).collect(Collectors.toList());
-            ctx.result(gson.toJson(sessions)).contentType("application/json");
-        });
-
-        app.delete("/api/sessions/{id}", ctx -> {
-            String id = ctx.pathParam("id");
-            TerminalManager.getInstance().closeSession(id);
-            ctx.result(gson.toJson(Map.of("success", true, "id", id))).contentType("application/json");
         });
 
         // Hosts CRUD

@@ -14,12 +14,10 @@ interface SearchableSelectProps {
   value: string;
   onChange: (value: string) => void;
   className?: string;
-  /** false = plain JavaFX ComboBox popup (no search box), as used by the settings dialog. */
-  searchable?: boolean;
 }
 
-/** Port of SearchableComboBox / SearchableComboBoxSkin (JavaFX): trigger + search box + filtered list popup. */
-export const SearchableSelect: React.FC<SearchableSelectProps> = ({ items, value, onChange, className = '', searchable = true }) => {
+/** Dropdown with a search box: trigger + filtered list popup. */
+export const SearchableSelect: React.FC<SearchableSelectProps> = ({ items, value, onChange, className = '' }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlight, setHighlight] = useState(0);
@@ -46,7 +44,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({ items, value
     if (!rect) return;
     setQuery('');
     setFit({});
-    setPos({ left: rect.left, top: rect.bottom + 2, minWidth: searchable ? Math.max(300, rect.width) : rect.width });
+    setPos({ left: rect.left, top: rect.bottom + 2, minWidth: Math.max(300, rect.width) });
     const idx = items.findIndex((i) => i.value === value);
     setHighlight(idx >= 0 ? idx : 0);
     setOpen(true);
@@ -92,10 +90,6 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({ items, value
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
   }, [open]);
-
-  useEffect(() => {
-    if (open && !searchable) listRef.current?.focus();
-  }, [open, searchable]);
 
   useEffect(() => {
     const el = listRef.current?.children[highlight] as HTMLElement | undefined;
@@ -150,10 +144,9 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({ items, value
         createPortal(
           <div
             ref={popupRef}
-            className={`searchable-combo-popup${searchable ? '' : ' plain'}`}
+            className="searchable-combo-popup"
             style={{ left: pos.left, top: fit.top ?? pos.top, minWidth: pos.minWidth, width: pos.minWidth }}
           >
-            {searchable && (
             <div className="search-input-container">
               <input
                 autoFocus
@@ -168,14 +161,10 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({ items, value
                 onKeyDown={onSearchKey}
               />
             </div>
-            )}
             <div
               ref={listRef}
               className="option-list-container"
               style={{ maxHeight: fit.listMax ?? listMaxHeight }}
-              tabIndex={searchable ? undefined : 0}
-              onKeyDown={searchable ? undefined : onSearchKey}
-
             >
               {filtered.length === 0 ? (
                 <div className="no-matches-label">No matches found</div>

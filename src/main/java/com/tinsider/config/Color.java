@@ -31,37 +31,8 @@ public class Color {
         return Math.max(0, Math.min(255, val));
     }
 
-    public int getRed() { return r; }
-    public int getGreen() { return g; }
-    public int getBlue() { return b; }
-    public int getAlpha() { return a; }
-
-    public int getRGB() {
-        return ((a & 0xFF) << 24) | ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF);
-    }
-
     public String toHex() {
         return String.format("#%02x%02x%02x", r, g, b);
-    }
-
-    public static Color fromHex(String hex) {
-        if (hex == null || hex.isEmpty()) return new Color(0, 0, 0);
-        String clean = hex.startsWith("#") ? hex.substring(1) : hex;
-        try {
-            if (clean.length() == 6) {
-                int r = Integer.parseInt(clean.substring(0, 2), 16);
-                int g = Integer.parseInt(clean.substring(2, 4), 16);
-                int b = Integer.parseInt(clean.substring(4, 6), 16);
-                return new Color(r, g, b);
-            } else if (clean.length() == 8) {
-                int r = Integer.parseInt(clean.substring(0, 2), 16);
-                int g = Integer.parseInt(clean.substring(2, 4), 16);
-                int b = Integer.parseInt(clean.substring(4, 6), 16);
-                int a = Integer.parseInt(clean.substring(6, 8), 16);
-                return new Color(r, g, b, a);
-            }
-        } catch (NumberFormatException ignored) {}
-        return new Color(0, 0, 0);
     }
 
     @Override

@@ -152,7 +152,7 @@ export const XtermView: React.FC<XtermViewProps> = ({
       setFindResults({ index: r.resultIndex, count: r.resultCount })
     );
 
-    // Terminal shortcuts (same set as the JavaFX terminal context menu)
+    // Terminal shortcuts (same set as the context menu)
     term.attachCustomKeyEventHandler((e) => {
       if (e.type !== 'keydown') return true;
       const key = e.key;

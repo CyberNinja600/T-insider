@@ -54,7 +54,7 @@ function getThemeColor(theme: TerminalTheme, key: string, fallback: string): str
 }
 
 /**
- * Faithfully replicates ThemeApplicator.java from the original JavaFX application.
+ * Turns a terminal theme into the app's CSS variables and dynamic stylesheet.
  * Generates identical CSS rules, gradients, component colors, and opacities,
  * and dynamically injects them into a <style id="tinsider-dynamic-theme"> element.
  */
@@ -66,9 +66,8 @@ export function applyTheme(theme: TerminalTheme, gradientsEnabled: boolean = fal
   const cursor = toHex(theme.cursor, '#00adb5');
   const selection = toHex(theme.selection, '#161B30');
 
-  // Opacities exactly from ThemeApplicator.java
+  // Opacities
   const appWinBgOpacity = 1.0;
-  const appWinBorderOpacity = 1.0;
   const titleBgOpacity = 1.0;
   const titleBorderOpacity = 1.0;
   const toolbarBgOpacity = 1.0;
@@ -101,8 +100,6 @@ export function applyTheme(theme: TerminalTheme, gradientsEnabled: boolean = fal
 
   const pkgBg = getThemeColor(theme, 'dashboard.package.background', selection);
   const pkgBorder = getThemeColor(theme, 'dashboard.package.border', selection);
-  const cardsListBg = getThemeColor(theme, 'cards.list.background', bg);
-  const cardsListBorder = getThemeColor(theme, 'cards.list.border', selection);
   const cardsItemBg = getThemeColor(theme, 'cards.item.background', selection);
   const cardsItemBorder = getThemeColor(theme, 'cards.item.border', bg);
   const cardsItemTitle = getThemeColor(theme, 'cards.item.title', text);
@@ -124,10 +121,7 @@ export function applyTheme(theme: TerminalTheme, gradientsEnabled: boolean = fal
   const btnFg = getThemeColor(theme, 'controls.button.foreground', text);
   const btnHoverBg = getThemeColor(theme, 'controls.button.hover.background', selection);
   const btnHoverBorder = getThemeColor(theme, 'controls.button.hover.border', cursor);
-  const btnHoverFg = getThemeColor(theme, 'controls.button.hover.foreground', bg);
-  const btnIcon = getThemeColor(theme, 'controls.button.icon', text);
   const comboBg = getThemeColor(theme, 'controls.combo.background', selection);
-  const comboBorder = getThemeColor(theme, 'controls.combo.border', bg);
   const comboFg = getThemeColor(theme, 'controls.combo.foreground', text);
 
   const zoomBg = getThemeColor(theme, 'controls.zoom.background', bg);
@@ -173,15 +167,10 @@ export function applyTheme(theme: TerminalTheme, gradientsEnabled: boolean = fal
   const searchBg = getThemeColor(theme, 'search.bar.background', selection);
   const searchBorder = getThemeColor(theme, 'search.bar.border', bg);
   const searchFg = getThemeColor(theme, 'search.bar.foreground', text);
-  const searchHoverBg = getThemeColor(theme, 'search.bar.hover.background', selection);
   const searchActiveBorder = getThemeColor(theme, 'search.bar.active.border', cursor);
   const searchActiveBg = getThemeColor(theme, 'search.bar.active.background', selection);
 
   const titleBtnFg = getThemeColor(theme, 'titlebar.button.foreground', bg);
-  const titleBtnHoverBg = getThemeColor(theme, 'titlebar.button.hover.background', selection);
-  const titleBtnHoverFg = getThemeColor(theme, 'titlebar.button.hover.foreground', cursor);
-  const titleCloseHoverBg = getThemeColor(theme, 'titlebar.close.hover.background', '#ff5555');
-  const titleCloseHoverFg = getThemeColor(theme, 'titlebar.close.hover.foreground', '#ffffff');
 
   const sideNavFg = getThemeColor(theme, 'sidebar.nav.foreground', text);
   const sideNavHoverBg = getThemeColor(theme, 'sidebar.nav.hover.background', selection);
@@ -204,11 +193,8 @@ export function applyTheme(theme: TerminalTheme, gradientsEnabled: boolean = fal
   const paneHeaderFg = getThemeColor(theme, 'terminal.pane.header.foreground', text);
   const scrollThumb = getThemeColor(theme, 'scrollbar.thumb', selection);
   const scrollThumbHover = getThemeColor(theme, 'scrollbar.thumb.hover', cursor);
-  const paneBtnFg = getThemeColor(theme, 'terminal.pane.header.button.foreground', text);
-  const paneBtnHoverBg = getThemeColor(theme, 'terminal.pane.header.button.hover.background', selection);
-  const paneBtnHoverFg = getThemeColor(theme, 'terminal.pane.header.button.hover.foreground', cursor);
 
-  // Toolbar / dropdown colors (mirrors ThemeApplicator.java opacities)
+  // Toolbar / dropdown colors
   const dropListBg = getThemeColor(theme, 'dropdown.list.background', bg);
   const dropListBorder = getThemeColor(theme, 'dropdown.list.border', selection);
   const dropItemBg = getThemeColor(theme, 'dropdown.item.background', bg);
@@ -218,7 +204,7 @@ export function applyTheme(theme: TerminalTheme, gradientsEnabled: boolean = fal
   const dropScrollThumb = getThemeColor(theme, 'dropdown.scrollbar.thumb', selection);
   const dropScrollThumbHover = getThemeColor(theme, 'dropdown.scrollbar.thumb.hover', cursor);
 
-  // Dialog (modal) colors - ThemeApplicator.java ".dialog-pane ..." rules
+  // Dialog (modal) colors
   const inputBorder = getThemeColor(theme, 'controls.input.border', bg);
   const inputFg = getThemeColor(theme, 'controls.input.foreground', text);
   const cpBg = getThemeColor(theme, 'controls.colorpicker.background', bg);
@@ -514,13 +500,10 @@ export function applyTheme(theme: TerminalTheme, gradientsEnabled: boolean = fal
   // Also set CSS variables for safety
   const root = document.documentElement;
   root.style.setProperty('--bg-primary', bg);
-  root.style.setProperty('--bg-secondary', selection);
-  root.style.setProperty('--bg-header', headerBg);
   root.style.setProperty('--bg-card', toRgba(cardsItemBg, 0.5));
   root.style.setProperty('--bg-card-hover', toRgba(cardsHoverBg, 0.15));
   root.style.setProperty('--border-color', toRgba(winBorder, 1.0));
   root.style.setProperty('--border-card', toRgba(cardsItemBorder, 1.0));
-  root.style.setProperty('--border-accent', cursor);
   root.style.setProperty('--accent-cyan', cursor);
   // Use the theme's ANSI red, but only when it really is red (some themes use a non-red slot there)
   const ansiRed = theme.ansiColors && theme.ansiColors[1] ? toHex(theme.ansiColors[1], '#ff5555') : '';
@@ -539,10 +522,8 @@ export function applyTheme(theme: TerminalTheme, gradientsEnabled: boolean = fal
   root.style.setProperty('--tab-active-fg', tabActiveFg);
   root.style.setProperty('--tab-active-border', tabActiveBorder);
   root.style.setProperty('--tab-hover-bg', tabHoverBg);
-  root.style.setProperty('--tab-plus-bg', toolBg);
   root.style.setProperty('--tab-plus-fg', plusFg);
   root.style.setProperty('--empty-pane-bg', getThemeColor(theme, 'terminal.pane.empty.background', selection));
-  root.style.setProperty('--empty-pane-border', getThemeColor(theme, 'terminal.pane.empty.border', cursor));
   root.style.setProperty('--empty-pane-title', getThemeColor(theme, 'terminal.pane.empty.title', cursor));
   root.style.setProperty('--empty-pane-desc', getThemeColor(theme, 'terminal.pane.empty.description', text));
   root.style.setProperty('--empty-pane-btn-bg', getThemeColor(theme, 'terminal.pane.empty.button.background', selection));
@@ -551,7 +532,6 @@ export function applyTheme(theme: TerminalTheme, gradientsEnabled: boolean = fal
   root.style.setProperty('--empty-pane-btn-hover-fg', getThemeColor(theme, 'terminal.pane.empty.button.hover.foreground', bg));
   root.style.setProperty('--tab-plus-hover-bg', plusHoverBg);
   root.style.setProperty('--tab-plus-hover-fg', plusHoverFg);
-  root.style.setProperty('--tab-plus-border', toolBorder);
   root.style.setProperty('--pane-bg', paneBg);
   root.style.setProperty('--pane-border', paneBorder);
   root.style.setProperty('--pane-header-bg', paneHeaderBg);
@@ -591,18 +571,14 @@ export function applyTheme(theme: TerminalTheme, gradientsEnabled: boolean = fal
   root.style.setProperty('--drop-hover-fg', dropHoverFg);
   root.style.setProperty('--drop-scroll-thumb', toRgba(dropScrollThumb, 0.4));
   root.style.setProperty('--drop-scroll-thumb-hover', toRgba(dropScrollThumbHover, 0.7));
-  root.style.setProperty('--search-bg', toRgba(searchBg, 0.5));
   root.style.setProperty('--search-fg', searchFg);
-  root.style.setProperty('--search-border', searchBorder);
-  root.style.setProperty('--search-active-bg', searchActiveBg);
-  root.style.setProperty('--search-active-border', searchActiveBorder);
   root.style.setProperty('--no-match-fg', cardsItemSub);
   root.style.setProperty('--menu-bg', winBg);
   root.style.setProperty('--menu-border', winBorder);
   root.style.setProperty('--menu-fg', plusFg);
   root.style.setProperty('--menu-hover-bg', tabHoverBg);
   root.style.setProperty('--menu-hover-fg', plusHoverFg);
-  // Sidebar highlight packages / cards (ThemeApplicator.java: package-titled-pane, highlight-sidebar-card)
+  // Sidebar highlight packages / cards
   const pkgBgActive = getThemeColor(theme, 'sidebar.package.background.active', selection);
   const pkgBgInactive = getThemeColor(theme, 'sidebar.package.background.inactive', bg);
   const sideContentBg = getThemeColor(theme, 'sidebar.package.content.background', bg);

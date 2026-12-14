@@ -10,10 +10,8 @@ import org.apache.sshd.client.channel.ChannelShell;
 import org.apache.sshd.client.session.ClientSession;
 
 import java.io.File;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
-import java.security.KeyPair;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -157,13 +155,6 @@ public class TerminalManager {
         if (session != null) {
             session.close();
         }
-    }
-
-    public void closeAll() {
-        for (TerminalSession session : new ArrayList<>(activeSessions.values())) {
-            session.close();
-        }
-        activeSessions.clear();
     }
 
     public List<Map<String, String>> detectAvailableShells() {
