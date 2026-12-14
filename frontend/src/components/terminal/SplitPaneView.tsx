@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback, useContext, createContext } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useContext, createContext, useLayoutEffect } from 'react';
 import { TerminalTheme, WordHighlight } from '../../types/models';
 import { Codicon } from '../common/Codicon';
 import { beginSplitAnimation } from '../../utils/splitAnimation';
@@ -395,6 +395,20 @@ const SplitView: React.FC<SplitPaneViewProps & { node: Extract<LayoutNode, { typ
       endAnimation();
     };
   }, [closingSide]);
+
+  // When the closing pane is finally removed, this component can be reused for the surviving
+  // sibling split (e.g. A | (B1/B2) after A closes). Drop the collapsed ratio left over from the
+  // closing animation so the new split starts at its own ratio instead of showing B1 at 0%.
+  const wasClosing = useRef(false);
+  useLayoutEffect(() => {
+    if (closingSide) {
+      wasClosing.current = true;
+    } else if (wasClosing.current) {
+      wasClosing.current = false;
+      setAnimating(false);
+      setRatio(node.ratio || 0.5);
+    }
+  }, [closingSide, node]);
 
   // A newly split pane opens smoothly: the existing pane shrinks while the new one grows in
   useEffect(() => {

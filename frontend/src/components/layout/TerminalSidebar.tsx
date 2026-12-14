@@ -45,6 +45,10 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'snippets' | 'highlights'>('snippets');
   const [search, setSearch] = useState('');
+  const switchTab = (tab: 'snippets' | 'highlights') => {
+    if (tab !== activeTab) setSearch('');
+    setActiveTab(tab);
+  };
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
   // Snippet packages are open by default; this tracks the ones the user collapsed
   const [collapsedSnippetGroups, setCollapsedSnippetGroups] = useState<Set<string>>(new Set());
@@ -106,13 +110,13 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
       <div style={{ display: 'flex', gap: 5 }}>
         <button
           className={`sidebar-tab-button ${activeTab === 'snippets' ? 'selected' : ''}`}
-          onClick={() => setActiveTab('snippets')}
+          onClick={() => switchTab('snippets')}
         >
           Snippets
         </button>
         <button
           className={`sidebar-tab-button ${activeTab === 'highlights' ? 'selected' : ''}`}
-          onClick={() => setActiveTab('highlights')}
+          onClick={() => switchTab('highlights')}
         >
           Highlights
         </button>
@@ -332,7 +336,7 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
                 const partial = activeCount > 0 && !allActive;
                 const expanded = q !== '' || expandedGroups.has(g.key);
                 return (
-                  <div key={g.key} className={`package-titled-pane sidebar-package-card ${expanded ? 'expanded' : ''}`}>
+                  <div key={g.key} className={`package-titled-pane sidebar-package-card ${expanded ? 'expanded' : ''}${allActive ? ' all-active' : partial ? ' partial-active' : ''}`}>
                     <div className="pkg-title" onClick={() => toggleExpanded(g.key)}>
                       <span className={`codicon pkg-arrow pkg-chevron${expanded ? ' open' : ''}`}>{'\uEAB6'}</span>
                       <Codicon name={g.icon} size={14} color="inherit" className="package-folder-icon" />

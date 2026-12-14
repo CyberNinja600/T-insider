@@ -98,6 +98,19 @@ export const App: React.FC = () => {
   const requestConfirm = (title: string, message: string, onConfirm: () => void | Promise<void>) =>
     setConfirmState({ title, message, onConfirm });
 
+  // Fade out and remove the loader from index.html once data and theme are in place
+  const hideBootLoader = () => {
+    const el = document.getElementById('boot-loader');
+    if (!el) return;
+    // wait for the themed render to be painted before revealing the app
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        el.classList.add('hide');
+        setTimeout(() => el.remove(), 300);
+      })
+    );
+  };
+
   // Load Initial Data
   const loadInitialData = async () => {
     try {
@@ -139,6 +152,8 @@ export const App: React.FC = () => {
       }
     } catch (e) {
       console.error('Error loading initial data:', e);
+    } finally {
+      hideBootLoader();
     }
   };
 

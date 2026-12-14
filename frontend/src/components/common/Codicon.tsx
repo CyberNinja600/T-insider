@@ -15,7 +15,7 @@ export const CODI_MAP = {
   trash: '\uEA81',
   edit: '\uEA73',
   play: '\uEAD3',
-  paste: '\uEC36',
+  paste: '\uEAC0',
   minimize: '\uEABA',
   maximize: '\uEAB9',
   restore: '\uEABB',
