@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { HostProfile, ShellInfo, TerminalTheme } from '../../types/models';
+import React from 'react';
+import { HostProfile, ShellInfo } from '../../types/models';
 import { Codicon } from '../common/Codicon';
 import { SearchableSelect, SelectItem } from '../common/SearchableSelect';
 
@@ -10,13 +10,8 @@ interface TopToolbarProps {
   onSwitchMode: (mode: AppMode) => void;
   hosts: HostProfile[];
   shells: ShellInfo[];
-  themes: TerminalTheme[];
-  currentTheme: TerminalTheme;
-  onSelectTheme: (theme: TerminalTheme) => void;
   selectedShellOrHost: string;
   onSelectShellOrHost: (value: string) => void;
-  onConnectHost: (host: HostProfile) => void;
-  onLaunchShell: (shellName: string) => void;
   isSidebarVisible: boolean;
   onToggleSidebar: () => void;
   zoomLevel: number;
@@ -43,13 +38,8 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   onSwitchMode,
   hosts,
   shells,
-  themes,
-  currentTheme,
-  onSelectTheme,
   selectedShellOrHost,
   onSelectShellOrHost,
-  onConnectHost,
-  onLaunchShell,
   isSidebarVisible,
   onToggleSidebar,
   zoomLevel,
@@ -61,7 +51,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   hasActiveSessions,
 }) => {
   const isFullscreen = useIsFullscreen();
-  // Selecting only records the choice; the (+) tab button opens it (JavaFX behaviour)
+  // Selecting only records the choice; the (+) tab button opens it
   const handleDropdownChange = (val: string) => {
     onSelectShellOrHost(val);
   };
@@ -77,7 +67,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
 
   return (
     <div className="top-bar">
-      {/* Shell / Host searchable dropdown (visible in terminal mode only, like the JavaFX toolbar) */}
+      {/* Shell / Host searchable dropdown (visible in terminal mode only) */}
       {mode === 'TERMINAL' && (
         <>
           <span className="tb-label">Shell / Host:</span>

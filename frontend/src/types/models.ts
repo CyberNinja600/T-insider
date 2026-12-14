@@ -57,17 +57,3 @@ export interface ShellInfo {
   path?: string;
 }
 
-export interface SessionInfo {
-  id: string;
-  title: string;
-  type: string;
-  alive: boolean;
-}
-
-export interface BackendStatus {
-  status: string;
-  version: string;
-  os: string;
-  activeSessions: number;
-}
-

@@ -6,7 +6,6 @@ import { useContextMenu } from '../common/ContextMenu';
 interface SnippetsViewProps {
   snippets: Snippet[];
   packages: SnippetPackage[];
-  onRunSnippet: (code: string) => void;
   onAddSnippet: () => void;
   onEditSnippet: (snippet: Snippet) => void;
   onDeleteSnippet: (id: string) => void;
@@ -17,7 +16,6 @@ interface SnippetsViewProps {
 export const SnippetsView: React.FC<SnippetsViewProps> = ({
   snippets,
   packages,
-  onRunSnippet,
   onAddSnippet,
   onEditSnippet,
   onDeleteSnippet,

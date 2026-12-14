@@ -58,10 +58,6 @@ public class TerminalTheme {
         return colors.getOrDefault(propertyKey, fallback);
     }
 
-    public void setColor(String propertyKey, Color color) {
-        colors.put(propertyKey, color);
-    }
-
     public Color getBackgroundColor() { return getColor("terminal.background", new Color(9, 15, 34)); }
     public Color getTextColor() { return getColor("terminal.foreground", new Color(226, 232, 240)); }
     public Color getCursorColor() { return getColor("terminal.cursor", new Color(0, 173, 181)); }

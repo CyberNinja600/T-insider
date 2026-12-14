@@ -45,7 +45,7 @@ export const PaneSlotContext = createContext<PaneSlotContextValue>({
   onDuplicateEmptyPane: () => {},
 });
 
-/** Closest-edge drop zone (VS Code style), same as TerminalPane.calculateDropPosition in the JavaFX app. */
+/** Closest-edge drop zone (VS Code style). */
 export function calculateDropPosition(x: number, y: number, w: number, h: number): DropPosition {
   const distLeft = x;
   const distRight = w - x;

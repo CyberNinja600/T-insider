@@ -24,7 +24,6 @@ import {
   HighlightPackage,
   TerminalTheme,
   ShellInfo,
-  BackendStatus,
 } from './types/models';
 
 export const App: React.FC = () => {
@@ -37,7 +36,6 @@ export const App: React.FC = () => {
   const [zoomLevel, setZoomLevel] = useState<number>(100);
 
   // Backend Data
-  const [status, setStatus] = useState<BackendStatus | null>(null);
   const [hosts, setHosts] = useState<HostProfile[]>([]);
   const [snippets, setSnippets] = useState<Snippet[]>([]);
   const [packages, setPackages] = useState<SnippetPackage[]>([]);
@@ -103,8 +101,7 @@ export const App: React.FC = () => {
   // Load Initial Data
   const loadInitialData = async () => {
     try {
-      const [s, h, sn, pk, hl, hp, sh, th, setts] = await Promise.all([
-        api.getStatus().catch(() => null),
+      const [h, sn, pk, hl, hp, sh, th, setts] = await Promise.all([
         api.getHosts().catch(() => []),
         api.getSnippets().catch(() => []),
         api.getPackages().catch(() => []),
@@ -115,7 +112,6 @@ export const App: React.FC = () => {
         api.getSettings().catch(() => ({}) as Record<string, string>),
       ]);
 
-      if (s) setStatus(s);
       setHosts(h);
       setSnippets(sn);
       setPackages(pk);
@@ -186,13 +182,6 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     loadInitialData();
-    const interval = setInterval(async () => {
-      try {
-        const st = await api.getStatus();
-        setStatus(st);
-      } catch (ignored) {}
-    }, 4000);
-    return () => clearInterval(interval);
   }, []);
 
   // Global Keyboard Shortcuts (Zoom In, Zoom Out, Reset, Fullscreen)
@@ -271,7 +260,7 @@ export const App: React.FC = () => {
     handleNewTab('ssh', undefined, host.id, host.name || `${host.username}@${host.url || host.ip}`);
   };
 
-  // (+) tab button: open whatever is currently selected in the toolbar dropdown (JavaFX behaviour)
+  // (+) tab button: open whatever is currently selected in the toolbar dropdown
   const handleAddSelected = () => {
     const val = selectedShellOrHost;
     if (val.startsWith('host:')) {
@@ -458,13 +447,8 @@ export const App: React.FC = () => {
         onSwitchMode={setMode}
         hosts={hosts}
         shells={shells}
-        themes={themes}
-        currentTheme={currentTheme}
-        onSelectTheme={handleSelectTheme}
         selectedShellOrHost={selectedShellOrHost}
         onSelectShellOrHost={setSelectedShellOrHost}
-        onConnectHost={handleConnectHost}
-        onLaunchShell={handleLaunchShell}
         isSidebarVisible={isSidebarVisible}
         onToggleSidebar={() => setIsSidebarVisible(!isSidebarVisible)}
         zoomLevel={zoomLevel}
@@ -507,7 +491,6 @@ export const App: React.FC = () => {
                   setIsHostModalOpen(true);
                 }}
                 onDeleteHost={handleDeleteHost}
-                onRunSnippet={handleRunSnippet}
                 onAddSnippet={() => {
                   setEditingSnippet(null);
                   setIsSnippetModalOpen(true);

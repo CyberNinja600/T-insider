@@ -29,7 +29,6 @@ interface DashboardContainerProps {
   onEditHost: (host: HostProfile) => void;
   onDeleteHost: (id: string) => void;
 
-  onRunSnippet: (code: string) => void;
   onAddSnippet: () => void;
   onEditSnippet: (snippet: Snippet) => void;
   onDeleteSnippet: (id: string) => void;
@@ -61,7 +60,6 @@ export const DashboardContainer: React.FC<DashboardContainerProps> = ({
   onAddHost,
   onEditHost,
   onDeleteHost,
-  onRunSnippet,
   onAddSnippet,
   onEditSnippet,
   onDeleteSnippet,
@@ -93,7 +91,6 @@ export const DashboardContainer: React.FC<DashboardContainerProps> = ({
         <SnippetsView
           snippets={snippets}
           packages={packages}
-          onRunSnippet={onRunSnippet}
           onAddSnippet={onAddSnippet}
           onEditSnippet={onEditSnippet}
           onDeleteSnippet={onDeleteSnippet}

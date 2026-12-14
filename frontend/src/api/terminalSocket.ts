@@ -81,7 +81,7 @@ export class TerminalSocket {
       }
     };
 
-    this.ws.onerror = (e) => {
+    this.ws.onerror = () => {
       if (this.onError) {
         this.onError('WebSocket connection error');
       }

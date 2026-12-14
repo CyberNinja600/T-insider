@@ -6,8 +6,6 @@ import {
   HighlightPackage,
   TerminalTheme,
   ShellInfo,
-  SessionInfo,
-  BackendStatus,
 } from '../types/models';
 
 const API_BASE = '/api';
@@ -27,10 +25,7 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  getStatus: () => fetchJson<BackendStatus>('/status'),
   getShells: () => fetchJson<ShellInfo[]>('/shells'),
-  getSessions: () => fetchJson<SessionInfo[]>('/sessions'),
-  closeSession: (id: string) => fetchJson<{ success: boolean; id: string }>(`/sessions/${id}`, { method: 'DELETE' }),
 
   // Hosts
   getHosts: () => fetchJson<HostProfile[]>('/hosts'),

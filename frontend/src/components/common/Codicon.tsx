@@ -1,6 +1,6 @@
 import React from 'react';
 
-// Codicon Unicode glyphs extracted directly from the original T-Insider JavaFX classes
+// Codicon Unicode glyphs (codicon.ttf)
 export const CODI_MAP = {
   terminal: '\uEA85',
   home: '\uEB06',
@@ -12,13 +12,10 @@ export const CODI_MAP = {
   zoomOut: '\uEB82',
   add: '\uEA60',
   close: '\uEAB8',
-  closeAlt: '\uEA76',
-  search: '\uEA6D',
   trash: '\uEA81',
   edit: '\uEA73',
   play: '\uEAD3',
   paste: '\uEC36',
-  check: '\uEAB2',
   minimize: '\uEABA',
   maximize: '\uEAB9',
   restore: '\uEABB',
@@ -26,8 +23,6 @@ export const CODI_MAP = {
   file: '\uEAE9',
   remote: '\uEB01',
   connect: '\uEB39',
-  eye: '\uEB79',
-  eyeClosed: '\uEB7A',
   splitHorizontal: '\uEB57',
   splitVertical: '\uEB56',
   save: '\uEB4B',

@@ -16,7 +16,7 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
   return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
 }
 
-/** Same rule as TerminalPane.java: background = highlight color, text black/white by luminance. */
+/** Background = highlight color, text black/white by luminance. */
 function colorsFor(colorHex: string): { bg: string; fg: string } {
   const { r, g, b } = hexToRgb(colorHex);
   const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;

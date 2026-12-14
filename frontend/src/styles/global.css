@@ -20,7 +20,7 @@ html, body, #root {
   -webkit-user-select: none;
 }
 
-/* Custom Sleek Scrollbars matching JavaFX */
+/* Custom sleek scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -51,7 +51,7 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: 0.5px;
 }
 
-/* Flat Button styling matching JavaFX */
+/* Flat button styling */
 button {
   font-family: var(--font-ui);
   font-size: 12px;
@@ -82,43 +82,6 @@ button:disabled {
   opacity: 0.4;
   cursor: default;
   pointer-events: none;
-}
-
-button.btn-primary {
-  background-color: var(--accent-cyan);
-  border-color: var(--accent-cyan);
-  color: #090F22;
-  font-weight: bold;
-}
-
-button.btn-primary:hover {
-  background-color: #05c2cb;
-  border-color: #05c2cb;
-  color: #ffffff;
-}
-
-button.btn-secondary {
-  background-color: var(--bg-card);
-  border-color: var(--border-card);
-  color: var(--text-primary);
-}
-
-button.btn-secondary:hover {
-  background-color: var(--bg-card-hover);
-  border-color: var(--border-accent);
-  color: #ffffff;
-}
-
-button.btn-danger {
-  background-color: rgba(255, 85, 85, 0.15);
-  border-color: rgba(255, 85, 85, 0.4);
-  color: var(--accent-red);
-}
-
-button.btn-danger:hover {
-  background-color: var(--accent-red);
-  border-color: var(--accent-red);
-  color: #ffffff;
 }
 
 /* Custom Title Bar Controls */
@@ -407,7 +370,7 @@ input:focus, select:focus, textarea:focus {
 }
 
 
-/* ---------- Top toolbar (mirrors toolbar.css / ThemeApplicator.java) ---------- */
+/* ---------- Top toolbar ---------- */
 .top-bar > .tb-label,
 .tb-label {
   color: var(--label-fg, #cbd5e1);
@@ -550,8 +513,6 @@ input:focus, select:focus, textarea:focus {
 
 /* Plain ComboBox variant (settings dialog theme dropdown): fills its grid cell, no border */
 .combo-box.theme-dropdown { width: 100%; max-width: none; border: 0 solid transparent; }
-.searchable-combo-popup.plain { padding: 0; box-shadow: none; border-radius: 3px; }
-.searchable-combo-popup.plain .option-list-container { outline: none; }
 
 /* Context menu (mirrors .context-menu / .menu-item) */
 .context-menu {
@@ -636,13 +597,13 @@ input:focus, select:focus, textarea:focus {
 }
 .hl-case-btn.on { color: var(--hl-btn-on-fg); background: var(--hl-btn-on-bg); border-color: var(--hl-btn-on-border); opacity: 1; }
 
-/* Terminal tab close button (matches JavaFX .tab-close-button) */
+/* Terminal tab close button */
 .tab-close-btn { background: transparent !important; border: none !important; color: #94a3b8 !important; cursor: pointer; }
 .tab-close-btn .codicon { color: inherit !important; }
 .tab-close-btn.active { color: #cbd5e1 !important; }
 .tab-close-btn:hover { background: transparent !important; color: #ff5555 !important; }
 
-/* Dashboard package/standalone section (JavaFX .dashboard-package-section) */
+/* Dashboard package/standalone section */
 .dashboard-package-section {
   flex-shrink: 0;
   border-radius: 8px;
@@ -653,7 +614,7 @@ input:focus, select:focus, textarea:focus {
 }
 .dashboard-package-section > div:last-child { padding-top: 10px; }
 
-/* Tab header (+) button: transparent like JavaFX .add-tab, themed hover */
+/* Tab header (+) button: transparent, themed hover */
 .tab-plus-btn {
   background: transparent !important;
   border: 1px solid transparent !important;
@@ -666,7 +627,7 @@ input:focus, select:focus, textarea:focus {
   color: var(--tab-plus-hover-fg, #00adb5) !important;
 }
 
-/* Empty split placeholder pane (JavaFX TerminalPane EMPTY state) */
+/* Empty split placeholder pane */
 .empty-pane-btn {
   cursor: pointer;
   padding: 6px 14px;
@@ -781,7 +742,7 @@ input:focus, select:focus, textarea:focus {
 .package-titled-pane.sidebar-package-card.expanded .package-folder-icon { color: var(--accent-cyan); }
 .package-titled-pane.sidebar-package-card .pkg-arrow { color: var(--pkg-arrow, var(--text-secondary)); }
 
-/* Pane title: double-click to rename (JavaFX terminal-pane-title / terminal-pane-title-field) */
+/* Pane title: double-click to rename */
 .pane-title-text { cursor: pointer; }
 .pane-title-text:hover { text-decoration: underline; }
 .pane-title-input {

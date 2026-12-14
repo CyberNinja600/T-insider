@@ -40,7 +40,6 @@ public class HostProfile {
     public String getKeyPath() { return keyPath; }
     public void setKeyPath(String keyPath) { this.keyPath = keyPath; }
     public String getUrl() { return url; }
-    public void setUrl(String url) { this.url = url; }
 
     @Override
     public String toString() {
