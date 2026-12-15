@@ -62,7 +62,7 @@ When you close the app window, Electron also stops the backend, so no Java proce
 - The cursor is focused automatically when you return from the dashboard or paste a snippet.
 
 ### Terminals
-- `@xterm/xterm` with WebGL rendering, fit and search addons, UTF-8 and ANSI-256 colours.
+- `@xterm/xterm` with fit and search addons, UTF-8 and ANSI-256 colours.
 - Local PTY sessions through Pty4J. SSH through Apache MINA SSHD with 15-second keepalives, password and key
   authentication, and Ed25519, RSA and ECDSA keys.
 - Quiet terminals stay open: the UI pings the backend every 15 seconds and WebSockets have a 12-hour idle timeout.
@@ -71,7 +71,7 @@ When you close the app window, Electron also stops the backend, so no Java proce
 - **Access Points:** *Local Terminals* and *Remote Connections* panels, each card with a Connect button.
   **Add** creates a host; right-click a host for Edit / Delete (disabled on local terminals).
 - **Snippets / Highlights:** items grouped into package cards, with search.
-- **Terminals:** the active sessions, with *Open* and *Disconnect* buttons and a live "Connected" indicator.
+- **Sessions:** every open session, with *Open* and *Disconnect* buttons and a live status (Connecting, Connected, Connection failed or Disconnected).
 - Right-click any host, snippet or highlight for *Edit* and *Delete*.
 
 ### Snippets

@@ -14,7 +14,7 @@ export const SlimNavRail: React.FC<SlimNavRailProps> = ({
   const tabs: { id: DashboardTab; label: string }[] = [
     { id: 'connections', label: 'Access Points' },
     { id: 'snippets', label: 'Snippets' },
-    { id: 'terminals', label: 'Terminals' },
+    { id: 'terminals', label: 'Sessions' },
     { id: 'highlights', label: 'Highlighter' },
   ];
 
