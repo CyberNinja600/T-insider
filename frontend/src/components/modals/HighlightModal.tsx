@@ -4,6 +4,7 @@ import { WordHighlight, HighlightPackage } from '../../types/models';
 import { isDefaultPackage } from '../../utils/defaults';
 import { Codicon } from '../common/Codicon';
 import { SearchableSelect } from '../common/SearchableSelect';
+import { ColorPicker } from '../common/ColorPicker';
 
 interface HighlightModalProps {
   isOpen: boolean;
@@ -37,6 +38,7 @@ const HighlightModalBase: React.FC<HighlightModalProps> = ({
   const [regex, setRegex] = useState(false);
   const [caseInsensitive, setCaseInsensitive] = useState(true);
   const [packageId, setPackageId] = useState('');
+  const [wordError, setWordError] = useState('');
   // The built-in Default package only holds the built-in highlights; users can't assign to it
   const assignablePackages = packages.filter((p) => !isDefaultPackage(p));
 
@@ -56,13 +58,17 @@ const HighlightModalBase: React.FC<HighlightModalProps> = ({
       setCaseInsensitive(true);
       setPackageId(assignablePackages[0]?.id || '');
     }
+    setWordError('');
   }, [initialHighlight, isOpen, packages]);
 
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!word.trim()) return;
+    if (!word.trim()) {
+      setWordError('Match pattern cannot be blank.');
+      return;
+    }
 
     onSave({
       id: initialHighlight?.id || '',
@@ -104,23 +110,21 @@ const HighlightModalBase: React.FC<HighlightModalProps> = ({
               <label>Match Pattern / Word *</label>
               <input
                 type="text"
-                required
                 style={{ fontFamily: 'var(--font-mono)' }}
                 placeholder="e.g. ERROR or \d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}"
                 value={word}
-                onChange={(e) => setWord(e.target.value)}
+                onChange={(e) => {
+                  setWord(e.target.value);
+                  setWordError('');
+                }}
               />
+              {wordError && <div className="field-error">{wordError}</div>}
             </div>
 
             <div className="form-group">
               <label>Highlight Color</label>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <input
-                  type="color"
-                  value={colorHex}
-                  onChange={(e) => setColorHex(e.target.value)}
-                  style={{ width: 40, height: 32, padding: 2, cursor: 'pointer' }}
-                />
+                <ColorPicker value={colorHex} onChange={setColorHex} />
                 <input
                   type="text"
                   value={colorHex}
@@ -132,14 +136,8 @@ const HighlightModalBase: React.FC<HighlightModalProps> = ({
                     <span
                       key={c}
                       onClick={() => setColorHex(c)}
-                      style={{
-                        width: 18,
-                        height: 18,
-                        borderRadius: 3,
-                        backgroundColor: c,
-                        cursor: 'pointer',
-                        border: colorHex.toUpperCase() === c ? '2px solid white' : '1px solid rgba(255,255,255,0.2)',
-                      }}
+                      className={`color-picker-preset${colorHex.toUpperCase() === c ? ' selected' : ''}`}
+                      style={{ backgroundColor: c }}
                     />
                   ))}
                 </div>

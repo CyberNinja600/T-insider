@@ -474,11 +474,6 @@ export function applyTheme(theme: TerminalTheme, gradientsEnabled: boolean = fal
       border-width: 0 2px 2px 0;
       transform: rotate(45deg);
     }
-    .modal-content input[type="color"] {
-      background-color: ${cpBg} !important;
-      border: 1px solid ${cpBorder} !important;
-      border-radius: 4px;
-    }
     .modal-footer {
       background-color: transparent !important;
       border-top: none !important;
@@ -575,6 +570,11 @@ export function applyTheme(theme: TerminalTheme, gradientsEnabled: boolean = fal
   root.style.setProperty('--drop-scroll-thumb', toRgba(dropScrollThumb, 0.4));
   root.style.setProperty('--drop-scroll-thumb-hover', toRgba(dropScrollThumbHover, 0.7));
   root.style.setProperty('--search-fg', searchFg);
+  root.style.setProperty('--cp-bg', cpBg);
+  root.style.setProperty('--cp-border', cpBorder);
+  root.style.setProperty('--cp-input-bg', inputBorder);
+  root.style.setProperty('--cp-input-fg', inputFg);
+  root.style.setProperty('--cp-accent', termCursor);
   root.style.setProperty('--no-match-fg', cardsItemSub);
   root.style.setProperty('--menu-bg', winBg);
   root.style.setProperty('--menu-border', winBorder);

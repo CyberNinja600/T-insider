@@ -22,7 +22,6 @@ const HostModalBase: React.FC<HostModalProps> = ({
   const [username, setUsername] = useState('root');
   const [password, setPassword] = useState('');
   const [keyPath, setKeyPath] = useState('');
-  const [tags, setTags] = useState('');
 
   useEffect(() => {
     if (initialHost) {
@@ -32,7 +31,6 @@ const HostModalBase: React.FC<HostModalProps> = ({
       setUsername(initialHost.username || 'root');
       setPassword(initialHost.password || '');
       setKeyPath(initialHost.keyPath || '');
-      setTags(initialHost.tags ? initialHost.tags.join(', ') : '');
     } else {
       setName('');
       setIp('');
@@ -40,7 +38,6 @@ const HostModalBase: React.FC<HostModalProps> = ({
       setUsername('root');
       setPassword('');
       setKeyPath('');
-      setTags('');
     }
   }, [initialHost, isOpen]);
 
@@ -49,11 +46,6 @@ const HostModalBase: React.FC<HostModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!ip.trim() || !username.trim()) return;
-
-    const parsedTags = tags
-      .split(',')
-      .map((t) => t.trim())
-      .filter((t) => t.length > 0);
 
     onSave({
       id: initialHost?.id || '',
@@ -64,7 +56,6 @@ const HostModalBase: React.FC<HostModalProps> = ({
       username: username.trim(),
       password: password || undefined,
       keyPath: keyPath.trim() || undefined,
-      tags: parsedTags,
     });
     onClose();
   };
@@ -142,16 +133,6 @@ const HostModalBase: React.FC<HostModalProps> = ({
                 placeholder="C:\Users\username\.ssh\id_rsa or id_ed25519"
                 value={keyPath}
                 onChange={(e) => setKeyPath(e.target.value)}
-              />
-            </div>
-
-            <div className="form-group">
-              <label>Tags (comma-separated)</label>
-              <input
-                type="text"
-                placeholder="prod, aws, web, database"
-                value={tags}
-                onChange={(e) => setTags(e.target.value)}
               />
             </div>
           </div>

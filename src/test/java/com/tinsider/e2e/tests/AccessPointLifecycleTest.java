@@ -71,7 +71,6 @@ public class AccessPointLifecycleTest extends BaseUiTest {
                 .typePort(testData.getPort())
                 .typeUsername(testData.getUsername())
                 .typePassword(testData.getPassword())
-                .typeTags(testData.getTags())
                 .save();
 
         assertThat(hostFormPage.getNewHostModal()).isHidden();

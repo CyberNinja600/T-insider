@@ -36,9 +36,6 @@ public class AccessPointTestData extends BaseTestData {
     @Parsed(field = "Password", defaultNullRead = "")
     private String password;
 
-    @Parsed(field = "Tags", defaultNullRead = "")
-    private String tags;
-
     @Parsed(field = "Unknown Search Text", defaultNullRead = "")
     private String unknownSearchText;
 }

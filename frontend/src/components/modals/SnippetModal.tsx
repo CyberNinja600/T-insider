@@ -22,6 +22,8 @@ const SnippetModalBase: React.FC<SnippetModalProps> = ({
   const [name, setName] = useState('');
   const [command, setCommand] = useState('');
   const [packageId, setPackageId] = useState('');
+  const [nameError, setNameError] = useState('');
+  const [commandError, setCommandError] = useState('');
 
   useEffect(() => {
     if (initialSnippet) {
@@ -33,13 +35,19 @@ const SnippetModalBase: React.FC<SnippetModalProps> = ({
       setCommand('');
       setPackageId(packages[0]?.id || '');
     }
+    setNameError('');
+    setCommandError('');
   }, [initialSnippet, isOpen, packages]);
 
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !command.trim()) return;
+    const blankName = !name.trim();
+    const blankCommand = !command.trim();
+    setNameError(blankName ? 'Snippet name cannot be blank.' : '');
+    setCommandError(blankCommand ? 'Command script cannot be blank.' : '');
+    if (blankName || blankCommand) return;
 
     onSave({
       id: initialSnippet?.id || '',
@@ -70,11 +78,14 @@ const SnippetModalBase: React.FC<SnippetModalProps> = ({
               <label>Snippet Name *</label>
               <input
                 type="text"
-                required
                 placeholder="e.g. Docker Status, Git Pull All"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setNameError('');
+                }}
               />
+              {nameError && <div className="field-error">{nameError}</div>}
             </div>
 
             <div className="form-group">
@@ -90,13 +101,16 @@ const SnippetModalBase: React.FC<SnippetModalProps> = ({
             <div className="form-group">
               <label>Command Script *</label>
               <textarea
-                required
                 rows={4}
                 style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}
                 placeholder="docker ps -a || git status"
                 value={command}
-                onChange={(e) => setCommand(e.target.value)}
+                onChange={(e) => {
+                  setCommand(e.target.value);
+                  setCommandError('');
+                }}
               />
+              {commandError && <div className="field-error">{commandError}</div>}
             </div>
           </div>
 
