@@ -30,6 +30,18 @@ public class NavRailComponent extends BaseComponent {
         attachScreenshotOnReport("After opening 'Access Points' tab");
     }
 
+    @Step("Open 'Sessions' tab")
+    public void openSessions() {
+        openTab("Sessions");
+        attachScreenshotOnReport("After opening 'Sessions' tab");
+    }
+
+    @Step("Open 'Highlighter' tab")
+    public void openHighlighter() {
+        openTab("Highlighter");
+        attachScreenshotOnReport("After opening 'Highlighter' tab");
+    }
+
     @Step("Open 'Snippets' tab")
     public void openSnippets() {
         openTab("Snippets");

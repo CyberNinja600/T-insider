@@ -48,6 +48,11 @@ public class ModalComponent extends BaseComponent {
         return getFormGroup(modal, label).locator("textarea");
     }
 
+    /** The inline validation message under a form field. */
+    public Locator getFieldError(Locator modal, String label) {
+        return getFormGroup(modal, label).locator(".field-error");
+    }
+
     public Locator getMessage(Locator modal) {
         return modal.locator(".modal-body");
     }

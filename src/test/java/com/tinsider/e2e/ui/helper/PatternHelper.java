@@ -24,6 +24,20 @@ public final class PatternHelper {
         return Pattern.compile(".*" + escape(text) + ".*", Pattern.CASE_INSENSITIVE);
     }
 
+    /**
+     * Text that may be broken by line wraps: the terminal wraps long lines, so whitespace is allowed
+     * between every character.
+     */
+    public static Pattern wrappedText(String text) {
+        StringBuilder regex = new StringBuilder();
+
+        for (char c : text.replaceAll("\\s+", "").toCharArray()) {
+            regex.append(escape(String.valueOf(c))).append("\\s*");
+        }
+
+        return Pattern.compile(".*" + regex + ".*", Pattern.DOTALL);
+    }
+
     /** Escapes regex characters with escapes that Java and JavaScript (Playwright) both understand. */
     private static String escape(String text) {
         return text.replaceAll("[\\\\^$.|?*+()\\[\\]{}\\-]", "\\\\$0");

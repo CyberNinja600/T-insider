@@ -1,0 +1,7 @@
+Test Case ID,Test Case Description,Package Name,Highlight Name,Pattern,Color,Updated Highlight Name,Updated Pattern,Unknown Search Text,Pattern Error,Corrected Value,Error Message,Expected Message
+TC-1,Create a highlight package,E2E Highlight Package,E2E Error Rule,E2EERROR,#FF8800,E2E Error Rule Updated,E2EFAILURE,no-such-highlight-xyz,,,,
+TC-2,Create a highlight in the package,E2E Highlight Package,E2E Error Rule,E2EERROR,#FF8800,E2E Error Rule Updated,E2EFAILURE,no-such-highlight-xyz,,,,
+TC-3,Edit the highlight,E2E Highlight Package,E2E Error Rule,E2EERROR,#FF8800,E2E Error Rule Updated,E2EFAILURE,no-such-highlight-xyz,,,,
+TC-4,Find the highlight,E2E Highlight Package,E2E Error Rule,E2EERROR,#FF8800,E2E Error Rule Updated,E2EFAILURE,no-such-highlight-xyz,,,,
+TC-5,Delete the highlight,E2E Highlight Package,E2E Error Rule,E2EERROR,#FF8800,E2E Error Rule Updated,E2EFAILURE,no-such-highlight-xyz,,,,"Delete highlight rule ""E2E Error Rule Updated""? This cannot be undone."
+TC-6,Delete the highlight package,E2E Highlight Package,E2E Error Rule,E2EERROR,#FF8800,E2E Error Rule Updated,E2EFAILURE,no-such-highlight-xyz,,,,"Delete highlight package ""E2E Highlight Package""?"
