@@ -253,3 +253,14 @@ missing, the splash screen asks you to install it.
 | UI changes do not show up | Restart T-Insider (it rebuilds after an update), or run `npm run build:frontend` and reload. Check `logs/npm-build.log` if the build failed. |
 | Java keeps running after closing the app | Update to the current version; closing the window now stops the backend. |
 | Bash is missing from the shell list | See *Local shells on Windows* above. |
+
+## End-to-end tests
+
+Playwright (Java) tests in `src/test` drive a running T-Insider through its UI, using the same page-object layout as our other test projects (`ui/page`, `ui/component`, `testdata`, CSV data in `src/test/resources/testdata`).
+
+```
+./mvnw test -DskipE2e=false                              # against http://localhost:8765
+./mvnw test -DskipE2e=false -DbaseUrl=http://localhost:8799 -Dpw.headless=false
+```
+
+A normal build skips them. `AccessPointLifecycleTest` creates a connection, edits it, finds it in Access Points, connects, then deletes it (and `SnippetPackageTest` does the same for a snippet package), so run them against a throwaway config (`TINSIDER_CONFIG_DIR`) rather than your own hosts. The connect step uses the public demo SSH server `test.rebex.net` (user `demo`, password `password`), so it needs internet access; change the host in `access_point_lifecycle.csv` to use your own.
