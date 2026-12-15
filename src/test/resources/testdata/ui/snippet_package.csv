@@ -1,0 +1,5 @@
+Test Case ID,Test Case Description,Package Name,Snippet Name,Snippet Command,Error Message,Expected Message
+TC-1,Create a snippet package,E2E Package,E2E Uptime,uptime,,
+TC-2,Add a snippet to the package,E2E Package,E2E Uptime,uptime,,
+TC-3,Delete the snippet,E2E Package,E2E Uptime,uptime,,"Delete snippet ""E2E Uptime""? This cannot be undone."
+TC-4,Delete the snippet package,E2E Package,E2E Uptime,uptime,,"Delete snippet package ""E2E Package""? Its snippets will become standalone."
