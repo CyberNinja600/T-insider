@@ -1,0 +1,12 @@
+Test Case ID,Test Case Description,Host Name,Host Address,Port,Username,Corrected Host Address,Host Address Error,Port Error,Username Error
+TC-1,Blank host address should trigger error,,,22,demo,,Host / IP address cannot be blank.,,
+TC-2,Whitespace only host address should trigger error,,"   ",22,demo,,Host / IP address cannot be blank.,,
+TC-3,Blank username should trigger error,,test.rebex.net,22,,,,,Username cannot be blank.
+TC-4,Whitespace only username should trigger error,,test.rebex.net,22,"   ",,,,Username cannot be blank.
+TC-5,Port zero should trigger error,,test.rebex.net,0,demo,,,Port must be a number between 1 and 65535.,
+TC-6,Port above 65535 should trigger error,,test.rebex.net,70000,demo,,,Port must be a number between 1 and 65535.,
+TC-7,Negative port should trigger error,,test.rebex.net,-1,demo,,,Port must be a number between 1 and 65535.,
+TC-8,Blank port should trigger error,,test.rebex.net,,demo,,,Port must be a number between 1 and 65535.,
+TC-9,All invalid fields should trigger all errors,,"   ",0,"   ",,Host / IP address cannot be blank.,Port must be a number between 1 and 65535.,Username cannot be blank.
+TC-10,Error should clear after correcting the host address,,,22,demo,test.rebex.net,Host / IP address cannot be blank.,,
+TC-11,Blank profile name should fall back to username at host,,test.rebex.net,22,demo,,,,

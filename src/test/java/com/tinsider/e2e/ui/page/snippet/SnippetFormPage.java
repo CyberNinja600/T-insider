@@ -53,6 +53,19 @@ public class SnippetFormPage extends BasePage {
         return this;
     }
 
+    public Locator getSnippetNameError() {
+        return modalComponent.getFieldError(getModal(), "Snippet Name *");
+    }
+
+    public Locator getSnippetCommandError() {
+        return modalComponent.getFieldError(getModal(), "Command Script *");
+    }
+
+    @Step("Cancel snippet")
+    public void cancel() {
+        buttonComponent.clickOnCancel(getModal());
+    }
+
     @Step("Save snippet")
     public void save() {
         buttonComponent.clickOnSave(getModal());

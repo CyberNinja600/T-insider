@@ -20,6 +20,14 @@ public class SnippetsPage extends DashboardPage {
     private static final String DELETE_PACKAGE_MODAL_TITLE = "Delete Package";
     private static final String DELETE_SNIPPET_MODAL_TITLE = "Delete Snippet";
 
+    public Locator getSnippetCards() {
+        return page.locator(".snippet-card");
+    }
+
+    public Locator getPackageSections() {
+        return page.locator(".dashboard-package-section").filter(new Locator.FilterOptions().setHas(page.locator("span[title]")));
+    }
+
     public Locator getPackageSection(String packageName) {
         return page.locator(".dashboard-package-section")
                 .filter(

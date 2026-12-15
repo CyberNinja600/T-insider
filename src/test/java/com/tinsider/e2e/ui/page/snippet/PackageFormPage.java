@@ -30,6 +30,15 @@ public class PackageFormPage extends BasePage {
         return this;
     }
 
+    public Locator getPackageNameError() {
+        return modalComponent.getFieldError(getModal(), "Package Name *");
+    }
+
+    @Step("Cancel package")
+    public void cancel() {
+        buttonComponent.clickOnCancel(getModal());
+    }
+
     @Step("Save package")
     public void save() {
         buttonComponent.clickOnSave(getModal());

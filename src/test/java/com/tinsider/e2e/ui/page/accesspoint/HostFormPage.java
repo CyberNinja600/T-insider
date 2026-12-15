@@ -91,6 +91,23 @@ public class HostFormPage extends BasePage {
         return this;
     }
 
+    public Locator getHostAddressError() {
+        return modalComponent.getFieldError(getOpenModal(), "Host / IP Address *");
+    }
+
+    public Locator getPortError() {
+        return modalComponent.getFieldError(getOpenModal(), "Port");
+    }
+
+    public Locator getUsernameError() {
+        return modalComponent.getFieldError(getOpenModal(), "Username *");
+    }
+
+    @Step("Cancel host profile")
+    public void cancel() {
+        buttonComponent.clickOnCancel(getOpenModal());
+    }
+
     @Step("Save host profile")
     public void save() {
         buttonComponent.clickOnSave(getOpenModal());

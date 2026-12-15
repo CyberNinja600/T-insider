@@ -22,6 +22,8 @@ const HostModalBase: React.FC<HostModalProps> = ({
   const [username, setUsername] = useState('root');
   const [password, setPassword] = useState('');
   const [keyPath, setKeyPath] = useState('');
+  const [errors, setErrors] = useState<{ ip?: string; port?: string; username?: string }>({});
+  const clearError = (field: 'ip' | 'port' | 'username') => setErrors((prev) => ({ ...prev, [field]: undefined }));
 
   useEffect(() => {
     if (initialHost) {
@@ -39,20 +41,31 @@ const HostModalBase: React.FC<HostModalProps> = ({
       setPassword('');
       setKeyPath('');
     }
+    setErrors({});
   }, [initialHost, isOpen]);
 
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!ip.trim() || !username.trim()) return;
+    const portNumber = Number(port);
+    const next = {
+      ip: ip.trim() ? undefined : 'Host / IP address cannot be blank.',
+      port:
+        Number.isInteger(portNumber) && portNumber >= 1 && portNumber <= 65535
+          ? undefined
+          : 'Port must be a number between 1 and 65535.',
+      username: username.trim() ? undefined : 'Username cannot be blank.',
+    };
+    setErrors(next);
+    if (next.ip || next.port || next.username) return;
 
     onSave({
       id: initialHost?.id || '',
-      name: name.trim() || `${username}@${ip}`,
+      name: name.trim() || `${username.trim()}@${ip.trim()}`,
       url: ip.trim(),
       ip: ip.trim(),
-      port: Number(port) || 22,
+      port: portNumber,
       username: username.trim(),
       password: password || undefined,
       keyPath: keyPath.trim() || undefined,
@@ -89,19 +102,26 @@ const HostModalBase: React.FC<HostModalProps> = ({
                 <label>Host / IP Address *</label>
                 <input
                   type="text"
-                  required
                   placeholder="192.168.1.100 or domain.com"
                   value={ip}
-                  onChange={(e) => setIp(e.target.value)}
+                  onChange={(e) => {
+                    setIp(e.target.value);
+                    clearError('ip');
+                  }}
                 />
+                {errors.ip && <div className="field-error">{errors.ip}</div>}
               </div>
               <div className="form-group">
                 <label>Port</label>
                 <input
                   type="number"
                   value={port}
-                  onChange={(e) => setPort(Number(e.target.value))}
+                  onChange={(e) => {
+                    setPort(Number(e.target.value));
+                    clearError('port');
+                  }}
                 />
+                {errors.port && <div className="field-error">{errors.port}</div>}
               </div>
             </div>
 
@@ -109,11 +129,14 @@ const HostModalBase: React.FC<HostModalProps> = ({
               <label>Username *</label>
               <input
                 type="text"
-                required
                 placeholder="root, ubuntu, admin"
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  clearError('username');
+                }}
               />
+              {errors.username && <div className="field-error">{errors.username}</div>}
             </div>
 
             <div className="form-group">

@@ -42,6 +42,28 @@ public class AccessPointsPage extends DashboardPage {
                                                         .setHasText(exactText(hostName)))));
     }
 
+    private Locator getLocalTerminalsSection() {
+        return page.locator(".dashboard-package-section")
+                .filter(new Locator.FilterOptions().setHasText("Local Terminals"));
+    }
+
+    public Locator getLocalShellCard(String shellName) {
+        return getLocalTerminalsSection()
+                .locator(".snippet-card")
+                .filter(
+                        new Locator.FilterOptions()
+                                .setHas(
+                                        page.locator(
+                                                ".snippet-title",
+                                                new Page.LocatorOptions()
+                                                        .setHasText(exactText(shellName)))));
+    }
+
+    @Step("Click on 'Connect' button of local terminal: {shellName}")
+    public void clickOnConnectLocalShell(String shellName) {
+        buttonComponent.clickOnConnect(getLocalShellCard(shellName));
+    }
+
     public Locator getConnectionPreview(String hostName) {
         return getConnectionCard(hostName).locator(".snippet-preview");
     }

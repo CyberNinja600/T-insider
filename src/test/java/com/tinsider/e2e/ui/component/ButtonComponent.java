@@ -25,6 +25,15 @@ public class ButtonComponent extends BaseComponent {
         attachScreenshotOnReport("After clicking on 'Add' button");
     }
 
+    @Step("Click on 'Add Highlight' button")
+    public void clickOnAddHighlight() {
+        page.getByRole(
+                        AriaRole.BUTTON,
+                        new Page.GetByRoleOptions().setName(buttonLabel("Add Highlight")))
+                .click();
+        attachScreenshotOnReport("After clicking on 'Add Highlight' button");
+    }
+
     @Step("Click on 'Add Package' button")
     public void clickOnAddPackage() {
         page.getByRole(
@@ -58,6 +67,15 @@ public class ButtonComponent extends BaseComponent {
                         AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(buttonLabel("Cancel")))
                 .click();
         attachScreenshotOnReport("After clicking on 'Cancel' button");
+    }
+
+    @Step("Click on 'Close' button")
+    public void clickOnClose(Locator container) {
+        container
+                .getByRole(
+                        AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(buttonLabel("Close")))
+                .click();
+        attachScreenshotOnReport("After clicking on 'Close' button");
     }
 
     @Step("Click on 'Delete' button")
