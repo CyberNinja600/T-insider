@@ -183,8 +183,10 @@ Each feature lists what it does and the rules that must stay true.
 1. `tinsider.cmd` starts `splash/splash-launcher.ps1`.
 2. If `auto.update.enabled=true` in `splash/launcher.config.properties`, the splash runs
    `update/auto-update.ps1` with the target branch (`target.branch`, normally `main`).
-3. The script fetches from the remote with a short timeout (default 7 seconds), then pulls with
-   `--ff-only`, so an update can never create conflicts.
+3. The script fetches from the remote, then pulls with `--ff-only`, so an update can never create
+   conflicts. There is **no total time limit**: both commands run with `--progress` and are stopped
+   only after a stall (no output for `FetchStallSeconds`, default 15, or `PullStallSeconds`,
+   default 30). A slow but active download always finishes, and the splash shows its percentage.
 4. The script writes a result file; the splash reads it. On success it refreshes the shown
    version. On an error it shows a warning and starts the app **without** updating.
 5. After an update the launcher notices the git commit changed since the last UI build, reinstalls
@@ -324,3 +326,4 @@ finished, check each item and edit the matching section:
 |---|---|---|
 | 2026-12-15 | Migrated to Electron + React + Java backend; added snippets, highlights, split panes, sessions, themed color picker, boot loader, validation | `src/test/` suite (61 tests) |
 | 2026-12-15 | Created this development plan | - |
+| 2026-12-15 | Auto-update: replaced fixed 7s fetch / 20s pull timeouts with stall-based detection and pull progress on the splash | - (launcher script; checked by hand, see 4.4) |
