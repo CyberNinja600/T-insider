@@ -7,7 +7,6 @@ export interface HostProfile {
   port?: number;
   keyPath?: string;
   url?: string;
-  tags?: string[];
 }
 
 export interface Snippet {

@@ -186,7 +186,7 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
                           onDoubleClick={() => onEditSnippet(s)}
                           onContextMenu={(e) => ctx.open(e, [{ label: 'Edit', icon: 'editAlt', onClick: () => onEditSnippet(s) }])}
                         >
-                          <div className="snippet-badge">&gt;_</div>
+                          <div className="snippet-badge"><Codicon name="file" size={14} /></div>
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div className="snippet-title">{title}</div>
                             <div className="snippet-preview">{code.replace(/\n/g, ' ')}</div>
@@ -271,7 +271,7 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
                           onDoubleClick={() => onEditSnippet(s)}
                           onContextMenu={(e) => ctx.open(e, [{ label: 'Edit', icon: 'editAlt', onClick: () => onEditSnippet(s) }])}
                         >
-                          <div className="snippet-badge">&gt;_</div>
+                          <div className="snippet-badge"><Codicon name="file" size={14} /></div>
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div className="snippet-title">{title}</div>
                             <div className="snippet-preview">{code.replace(/\n/g, ' ')}</div>

@@ -91,20 +91,6 @@ public class HostFormPage extends BasePage {
         return this;
     }
 
-    @Step("Type tags: {tags}")
-    public HostFormPage typeTags(String tags) {
-        Locator field = modalComponent.getInput(getOpenModal(), "Tags (comma-separated)");
-
-        field.clear();
-        field.fill(tags);
-
-        return this;
-    }
-
-    public Locator getTagsField() {
-        return modalComponent.getInput(getOpenModal(), "Tags (comma-separated)");
-    }
-
     @Step("Save host profile")
     public void save() {
         buttonComponent.clickOnSave(getOpenModal());

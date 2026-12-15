@@ -16,14 +16,19 @@ const PackageModalBase: React.FC<PackageModalProps> = ({
   onSave,
 }) => {
   const [name, setName] = useState('');
+  const [error, setError] = useState('');
 
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      setError('Package name cannot be blank.');
+      return;
+    }
     onSave(name.trim());
     setName('');
+    setError('');
     onClose();
   };
 
@@ -46,11 +51,14 @@ const PackageModalBase: React.FC<PackageModalProps> = ({
               <input
                 type="text"
                 autoFocus
-                required
                 placeholder="e.g. Production, Docker, Utility"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setError('');
+                }}
               />
+              {error && <div className="field-error">{error}</div>}
             </div>
           </div>
 

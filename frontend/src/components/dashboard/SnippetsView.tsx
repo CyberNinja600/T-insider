@@ -114,7 +114,7 @@ export const SnippetsView: React.FC<SnippetsViewProps> = ({
                 );
               }}
                     >
-                      <div className="snippet-badge">&gt;_</div>
+                      <div className="snippet-badge"><Codicon name="file" size={14} /></div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div className="snippet-title">{title}</div>
                         <div className="snippet-preview">{code.replace(/\n/g, ' ')}</div>
@@ -177,7 +177,7 @@ export const SnippetsView: React.FC<SnippetsViewProps> = ({
                 );
               }}
                     >
-                      <div className="snippet-badge">&gt;_</div>
+                      <div className="snippet-badge"><Codicon name="file" size={14} /></div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div className="snippet-title">{title}</div>
                         <div className="snippet-preview">{code.replace(/\n/g, ' ')}</div>
