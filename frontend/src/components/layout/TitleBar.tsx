@@ -34,7 +34,7 @@ export const TitleBar: React.FC = () => {
     >
       {/* Title & Icon on Left */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingLeft: 12, height: '100%' }}>
-        <Codicon name="terminal" size={14} color="var(--accent-cyan)" />
+        <img src="/t-insider.ico" alt="" width={16} height={16} draggable={false} style={{ display: 'block' }} />
         <span style={{ color: 'var(--text-title)', fontSize: 12, fontWeight: 600 }}>T-Insider</span>
       </div>
 

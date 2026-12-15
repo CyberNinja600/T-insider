@@ -648,7 +648,7 @@ export const TerminalWorkspace: React.FC<TerminalWorkspaceProps> = ({
 };
 
 // Tree Helper Functions
-function collectPanes(node: LayoutNode): TerminalPaneItem[] {
+export function collectPanes(node: LayoutNode): TerminalPaneItem[] {
   if (node.type === 'leaf') return [node.pane];
   return [...collectPanes(node.first), ...collectPanes(node.second)];
 }

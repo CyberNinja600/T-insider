@@ -5,6 +5,7 @@ import { SearchAddon } from '@xterm/addon-search';
 import { TerminalSocket, TerminalConnectOptions } from '../../api/terminalSocket';
 import { TerminalTheme, WordHighlight } from '../../types/models';
 import { TerminalHighlighter } from '../../utils/terminalHighlighter';
+import { setSessionStatus, getSessionStatus, clearSessionStatus } from '../../utils/sessionStatus';
 import { isSplitAnimating, SPLIT_ANIMATION_END_EVENT } from '../../utils/splitAnimation';
 import { useContextMenu } from '../common/ContextMenu';
 import { Codicon } from '../common/Codicon';
@@ -204,6 +205,7 @@ export const XtermView: React.FC<XtermViewProps> = ({
 
     termRef.current = term;
     liveTerminals.set(options.sessionId, term);
+    setSessionStatus(options.sessionId, 'connecting');
     fitAddonRef.current = fitAddon;
 
     // Connect WebSocket
@@ -221,11 +223,14 @@ export const XtermView: React.FC<XtermViewProps> = ({
       },
       () => {
         setLoading(false);
+        // never reached 'connected' -> the connection itself failed; otherwise it ended normally
+        setSessionStatus(options.sessionId, getSessionStatus(options.sessionId) === 'connected' ? 'disconnected' : 'failed');
         term.writeln('\r\n\x1b[90m[Session Disconnected]\x1b[0m');
         if (onClose) onClose();
       },
       (err) => {
         setLoading(false);
+        if (getSessionStatus(options.sessionId) !== 'connected') setSessionStatus(options.sessionId, 'failed');
         term.writeln(`\r\n\x1b[31m[Error] ${err}\x1b[0m`);
       }
     );
@@ -234,6 +239,7 @@ export const XtermView: React.FC<XtermViewProps> = ({
     // re-sync the real size once the session is up (fixes small initial local terminals).
     socket.onConnected = () => {
       setLoading(false);
+      setSessionStatus(options.sessionId, 'connected');
       try {
         safeFit(fitAddon, containerRef.current);
         if (term.cols && term.rows) socket.resize(term.cols, term.rows);
@@ -289,6 +295,7 @@ export const XtermView: React.FC<XtermViewProps> = ({
       highlighter.dispose();
       highlighterRef.current = null;
       liveTerminals.delete(options.sessionId);
+      clearSessionStatus(options.sessionId);
       socket.close();
       term.dispose();
     };
