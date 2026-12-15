@@ -1,0 +1,5 @@
+Test Case ID,Test Case Description,Theme Name,Error Message,Expected Message
+TC-1,Open the settings dialog,Gotham Default,,
+TC-2,Theme gradient is saved,Gotham Default,,
+TC-3,Auto-enter snippet is saved,Gotham Default,,
+TC-4,Theme is saved,Gotham Default,,

@@ -23,18 +23,6 @@ public final class StartupSignal {
         }
     }
 
-    public static void signalApplicationShown() {
-        Path progressPath = getProgressPath();
-        if (progressPath == null) {
-            return;
-        }
-
-        try {
-            Files.writeString(Path.of(progressPath + ".ready"), "ready", StandardCharsets.US_ASCII);
-        } catch (IOException ignored) {
-        }
-    }
-
     private static Path getProgressPath() {
         String progressFile = System.getenv(PROGRESS_FILE_ENV);
         if (progressFile == null || progressFile.isBlank()) {
