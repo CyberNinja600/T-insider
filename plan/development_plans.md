@@ -125,7 +125,13 @@ Each feature lists what it does and the rules that must stay true.
   installs dependencies, updates, builds and starts the app. The splash closes when the UI starts.
 - Text and version come from `splash/launcher.config.properties` (`splash.message`, `version`).
   Machine-specific overrides go in `splash/launcher.config.local.properties` (git-ignored).
-- If Node.js is missing, the splash shows a clear prompt instead of failing silently.
+- If Node.js is missing, the splash shows a clear prompt instead of failing silently: cropped
+  logo, numbered step cards, a dark command bar with a copy button (`winget install
+  OpenJS.NodeJS.LTS`) and rounded Download / Check Again / Exit buttons (design reference:
+  `plan/Gemini_Generated_Image_6d88c2727e8966a4.jpeg`). Icons here come from the Windows
+  `Segoe MDL2 Assets` font, because the Codicon rule (3.1) covers the React UI only.
+- To preview that panel without uninstalling Node.js, set `TINSIDER_SIMULATE_NO_NODE=1` before
+  starting the launcher (see 3.5: close the app first).
 - Inside the app, `index.html` shows a boot loader until the theme and data are loaded, so the
   default theme never flashes.
 
@@ -327,3 +333,4 @@ finished, check each item and edit the matching section:
 | 2026-12-15 | Migrated to Electron + React + Java backend; added snippets, highlights, split panes, sessions, themed color picker, boot loader, validation | `src/test/` suite (61 tests) |
 | 2026-12-15 | Created this development plan | - |
 | 2026-12-15 | Auto-update: replaced fixed 7s fetch / 20s pull timeouts with stall-based detection and pull progress on the splash | - (launcher script; checked by hand, see 4.4) |
+| 2026-12-17 | Redesigned the "Node.js is required" splash (cropped logo, step cards, command bar with copy button, styled buttons) | - (launcher script; previewed by rendering the splash) |

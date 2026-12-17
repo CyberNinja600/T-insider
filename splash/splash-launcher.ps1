@@ -227,7 +227,11 @@ function Update-SessionPath {
     $env:Path = (@($machine, $user) | Where-Object { $_ }) -join ";"
 }
 
+# Testing aid: set TINSIDER_SIMULATE_NO_NODE=1 to preview the "Node.js is required" panel without uninstalling Node.js
+$SimulateNoNode = ($env:TINSIDER_SIMULATE_NO_NODE -eq "1")
+
 function Test-NodeRequired {
+    if ($SimulateNoNode) { return $true }
     # Node is only needed to install dependencies / build the UI; skip the check when everything is already in place
     return (-not (Test-Path -LiteralPath (Join-Path $ProjectDirectory "node_modules\electron\dist\electron.exe"))) -or
         (-not (Test-Path -LiteralPath (Join-Path $ProjectDirectory "frontend\node_modules"))) -or
@@ -251,6 +255,7 @@ function Test-FrontendOutdated {
 }
 
 function Test-NodeAvailable {
+    if ($SimulateNoNode) { return $false }
     Update-SessionPath
     if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) { return $false }
     $nodeCmd = Get-Command node.exe -ErrorAction SilentlyContinue
@@ -263,78 +268,257 @@ function Test-NodeAvailable {
     return $false
 }
 
+$UiFont = New-Object System.Windows.Media.FontFamily("Segoe UI")
+$IconFont = New-Object System.Windows.Media.FontFamily("Segoe MDL2 Assets")
+$NodeCommand = "winget install OpenJS.NodeJS.LTS"
+
+function New-Brush([byte]$R, [byte]$G, [byte]$B) {
+    return New-Object System.Windows.Media.SolidColorBrush([System.Windows.Media.Color]::FromRgb($R, $G, $B))
+}
+
+function New-NodeText([string]$Text, [double]$Size, $Brush) {
+    $t = New-Object System.Windows.Controls.TextBlock
+    $t.Text = $Text
+    $t.FontFamily = $UiFont
+    $t.FontSize = $Size
+    $t.Foreground = $Brush
+    return $t
+}
+
+function New-NodeIcon([int]$Code, [double]$Size, $Brush) {
+    $t = New-Object System.Windows.Controls.TextBlock
+    $t.Text = [string][char]$Code
+    $t.FontFamily = $IconFont
+    $t.FontSize = $Size
+    $t.Foreground = $Brush
+    $t.VerticalAlignment = "Center"
+    return $t
+}
+
+# Cropped copy of the logo (the source PNG has a large blank margin), used by the Node.js panel
+$script:FullLogo = if ($Image) { $Image.Source } else { $null }
+$script:NodeLogo = $null
+if ($script:FullLogo) {
+    try {
+        $script:NodeLogo = New-Object System.Windows.Media.Imaging.CroppedBitmap($script:FullLogo, (New-Object System.Windows.Int32Rect(8, 68, 248, 112)))
+    }
+    catch { $script:NodeLogo = $null }
+}
+
 $NodePanel = New-Object System.Windows.Controls.StackPanel
 $NodePanel.Visibility = "Collapsed"
 $NodePanel.HorizontalAlignment = "Stretch"
 [System.Windows.Controls.Grid]::SetRow($NodePanel, 2)
 [System.Windows.Controls.Grid]::SetRowSpan($NodePanel, 2)
 
-$NodeTitle = New-Object System.Windows.Controls.TextBlock
-$NodeTitle.Text = "Node.js is required"
-$NodeTitle.FontFamily = New-Object System.Windows.Media.FontFamily("Segoe UI")
-$NodeTitle.FontSize = 16
+$NodeTitleRow = New-Object System.Windows.Controls.StackPanel
+$NodeTitleRow.Orientation = "Horizontal"
+$NodeTitleRow.HorizontalAlignment = "Center"
+$NodeTitleRow.Margin = New-Object System.Windows.Thickness(0, 4, 0, 8)
+$NodeTitleIcon = New-NodeIcon 0xE896 20 (New-Brush 22 163 112)
+$NodeTitleIcon.Margin = New-Object System.Windows.Thickness(0, 0, 10, 0)
+$NodeTitle = New-NodeText "Node.js is required" 21 (New-Brush 15 54 125)
 $NodeTitle.FontWeight = "SemiBold"
-$NodeTitle.Foreground = New-Object System.Windows.Media.SolidColorBrush([System.Windows.Media.Color]::FromRgb(15, 54, 125))
-$NodeTitle.HorizontalAlignment = "Center"
-$NodeTitle.Margin = New-Object System.Windows.Thickness(0, 0, 0, 8)
-$NodePanel.Children.Add($NodeTitle) | Out-Null
+$NodeTitleRow.Children.Add($NodeTitleIcon) | Out-Null
+$NodeTitleRow.Children.Add($NodeTitle) | Out-Null
+$NodePanel.Children.Add($NodeTitleRow) | Out-Null
 
-$NodeBody = New-Object System.Windows.Controls.TextBlock
-$NodeBody.Text = "T-Insider needs Node.js 18 or newer to set up its desktop app, and it was not found on this computer.`n`n1.  Click 'Download Node.js' and install the LTS version (the default options are fine).`n2.  Come back here and click 'Check Again'. No restart is needed.`n`nOr, from a terminal:  winget install OpenJS.NodeJS.LTS"
-$NodeBody.FontFamily = New-Object System.Windows.Media.FontFamily("Segoe UI")
-$NodeBody.FontSize = 12
+$NodeBody = New-NodeText "T-Insider needs Node.js 18 or newer to set up its desktop app, and it was not found on this computer." 13 (New-Brush 75 85 105)
 $NodeBody.TextWrapping = "Wrap"
-$NodeBody.Foreground = New-Object System.Windows.Media.SolidColorBrush([System.Windows.Media.Color]::FromRgb(60, 70, 85))
-$NodeBody.Margin = New-Object System.Windows.Thickness(8, 0, 8, 12)
+$NodeBody.Margin = New-Object System.Windows.Thickness(2, 0, 2, 16)
 $NodePanel.Children.Add($NodeBody) | Out-Null
 
-$NodeStatus = New-Object System.Windows.Controls.TextBlock
-$NodeStatus.Text = ""
-$NodeStatus.FontFamily = New-Object System.Windows.Media.FontFamily("Segoe UI")
-$NodeStatus.FontSize = 12
-$NodeStatus.Foreground = New-Object System.Windows.Media.SolidColorBrush([System.Windows.Media.Color]::FromRgb(190, 50, 50))
+function New-StepCard([int]$Number, [string]$Text) {
+    $card = New-Object System.Windows.Controls.Border
+    $card.Background = New-Brush 246 248 252
+    $card.BorderBrush = New-Brush 222 228 240
+    $card.BorderThickness = New-Object System.Windows.Thickness(1)
+    $card.CornerRadius = New-Object System.Windows.CornerRadius(8)
+    $card.Padding = New-Object System.Windows.Thickness(12, 10, 12, 10)
+    $card.Margin = New-Object System.Windows.Thickness(0, 0, 0, 8)
+
+    $row = New-Object System.Windows.Controls.Grid
+    $badgeColumn = New-Object System.Windows.Controls.ColumnDefinition
+    $badgeColumn.Width = [System.Windows.GridLength]::Auto
+    $textColumn = New-Object System.Windows.Controls.ColumnDefinition
+    $textColumn.Width = New-Object System.Windows.GridLength(1, [System.Windows.GridUnitType]::Star)
+    $row.ColumnDefinitions.Add($badgeColumn)
+    $row.ColumnDefinitions.Add($textColumn)
+
+    $badge = New-Object System.Windows.Controls.Border
+    $badge.Width = 24
+    $badge.Height = 24
+    $badge.CornerRadius = New-Object System.Windows.CornerRadius(12)
+    $badge.Background = New-Brush 63 63 191
+    $badge.VerticalAlignment = "Center"
+    $badge.Margin = New-Object System.Windows.Thickness(0, 0, 12, 0)
+    $badgeLabel = New-NodeText ([string]$Number) 12 ([System.Windows.Media.Brushes]::White)
+    $badgeLabel.FontWeight = "SemiBold"
+    $badgeLabel.HorizontalAlignment = "Center"
+    $badgeLabel.VerticalAlignment = "Center"
+    $badge.Child = $badgeLabel
+
+    $label = New-NodeText $Text 13 (New-Brush 30 40 60)
+    $label.TextWrapping = "Wrap"
+    $label.VerticalAlignment = "Center"
+    [System.Windows.Controls.Grid]::SetColumn($label, 1)
+
+    $row.Children.Add($badge) | Out-Null
+    $row.Children.Add($label) | Out-Null
+    $card.Child = $row
+    return $card
+}
+
+$NodePanel.Children.Add((New-StepCard 1 "Click 'Download Node.js' and install the LTS version (the default options are fine).")) | Out-Null
+$NodePanel.Children.Add((New-StepCard 2 "Come back here and click 'Check Again'. No restart is needed.")) | Out-Null
+
+$ButtonTemplate = [System.Windows.Markup.XamlReader]::Parse(@'
+<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="Button">
+  <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+  </Border>
+  <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.85"/></Trigger>
+    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.7"/></Trigger>
+  </ControlTemplate.Triggers>
+</ControlTemplate>
+'@)
+
+$CommandBar = New-Object System.Windows.Controls.Border
+$CommandBar.Background = New-Brush 30 34 46
+$CommandBar.CornerRadius = New-Object System.Windows.CornerRadius(8)
+$CommandBar.Padding = New-Object System.Windows.Thickness(14, 8, 8, 8)
+$CommandBar.Margin = New-Object System.Windows.Thickness(0, 2, 0, 14)
+$CommandGrid = New-Object System.Windows.Controls.Grid
+foreach ($width in @([System.Windows.GridLength]::Auto, (New-Object System.Windows.GridLength(1, [System.Windows.GridUnitType]::Star)), [System.Windows.GridLength]::Auto)) {
+    $column = New-Object System.Windows.Controls.ColumnDefinition
+    $column.Width = $width
+    $CommandGrid.ColumnDefinitions.Add($column)
+}
+$CommandIcon = New-NodeIcon 0xE756 14 (New-Brush 205 210 225)
+$CommandIcon.Margin = New-Object System.Windows.Thickness(0, 0, 10, 0)
+$CommandText = New-Object System.Windows.Controls.TextBlock
+$CommandText.VerticalAlignment = "Center"
+$CommandText.TextWrapping = "Wrap"
+$CommandHint = New-Object System.Windows.Documents.Run("Or, from a terminal:  ")
+$CommandHint.FontFamily = $UiFont
+$CommandHint.FontSize = 12.5
+$CommandHint.Foreground = New-Brush 150 158 178
+$CommandValue = New-Object System.Windows.Documents.Run($NodeCommand)
+$CommandValue.FontFamily = New-Object System.Windows.Media.FontFamily("Consolas")
+$CommandValue.FontSize = 13
+$CommandValue.Foreground = [System.Windows.Media.Brushes]::White
+$CommandText.Inlines.Add($CommandHint)
+$CommandText.Inlines.Add($CommandValue)
+[System.Windows.Controls.Grid]::SetColumn($CommandText, 1)
+
+$NodeCopyButton = New-Object System.Windows.Controls.Button
+$NodeCopyButton.Template = $ButtonTemplate
+$NodeCopyButton.Background = [System.Windows.Media.Brushes]::Transparent
+$NodeCopyButton.BorderThickness = New-Object System.Windows.Thickness(0)
+$NodeCopyButton.Padding = New-Object System.Windows.Thickness(8, 5, 8, 5)
+$NodeCopyButton.Cursor = [System.Windows.Input.Cursors]::Hand
+$NodeCopyButton.ToolTip = "Copy command"
+$NodeCopyButton.Content = New-NodeIcon 0xE8C8 14 (New-Brush 205 210 225)
+[System.Windows.Controls.Grid]::SetColumn($NodeCopyButton, 2)
+
+$CommandGrid.Children.Add($CommandIcon) | Out-Null
+$CommandGrid.Children.Add($CommandText) | Out-Null
+$CommandGrid.Children.Add($NodeCopyButton) | Out-Null
+$CommandBar.Child = $CommandGrid
+$NodePanel.Children.Add($CommandBar) | Out-Null
+
+$NodeStatus = New-NodeText "" 12 (New-Brush 190 50 50)
 $NodeStatus.HorizontalAlignment = "Center"
-$NodeStatus.Margin = New-Object System.Windows.Thickness(0, 0, 0, 8)
+$NodeStatus.TextWrapping = "Wrap"
+$NodeStatus.Margin = New-Object System.Windows.Thickness(0, 0, 0, 10)
+$NodeStatus.Visibility = "Collapsed"
 $NodePanel.Children.Add($NodeStatus) | Out-Null
+
+function Set-NodeStatus([string]$Text, [bool]$IsError) {
+    $NodeStatus.Text = $Text
+    $NodeStatus.Foreground = if ($IsError) { New-Brush 190 50 50 } else { New-Brush 22 140 95 }
+    $NodeStatus.Visibility = if ($Text) { "Visible" } else { "Collapsed" }
+}
+
+function New-SplashButton([string]$Text, [int]$Glyph, [string]$Kind) {
+    $b = New-Object System.Windows.Controls.Button
+    $b.Template = $ButtonTemplate
+    $b.Padding = New-Object System.Windows.Thickness(18, 9, 18, 9)
+    $b.Margin = New-Object System.Windows.Thickness(6, 0, 6, 0)
+    $b.Cursor = [System.Windows.Input.Cursors]::Hand
+    $b.BorderThickness = New-Object System.Windows.Thickness(1)
+
+    switch ($Kind) {
+        "primary" {
+            $b.Background = New-Object System.Windows.Media.LinearGradientBrush(
+                [System.Windows.Media.Color]::FromRgb(255, 178, 36),
+                [System.Windows.Media.Color]::FromRgb(247, 140, 0),
+                90)
+            $b.BorderBrush = New-Brush 240 135 0
+            $foreground = [System.Windows.Media.Brushes]::White
+        }
+        "secondary" {
+            $b.Background = New-Brush 232 238 248
+            $b.BorderBrush = New-Brush 176 190 215
+            $foreground = New-Brush 15 54 125
+        }
+        default {
+            $b.Background = [System.Windows.Media.Brushes]::White
+            $b.BorderBrush = New-Brush 210 215 225
+            $foreground = New-Brush 30 40 60
+        }
+    }
+
+    $content = New-Object System.Windows.Controls.StackPanel
+    $content.Orientation = "Horizontal"
+    if ($Glyph) {
+        $icon = New-NodeIcon $Glyph 14 $foreground
+        $icon.Margin = New-Object System.Windows.Thickness(0, 0, 8, 0)
+        $content.Children.Add($icon) | Out-Null
+    }
+    $label = New-NodeText $Text 13 $foreground
+    $label.FontWeight = "SemiBold"
+    $label.VerticalAlignment = "Center"
+    $content.Children.Add($label) | Out-Null
+    $b.Content = $content
+    return $b
+}
 
 $NodeButtons = New-Object System.Windows.Controls.StackPanel
 $NodeButtons.Orientation = "Horizontal"
 $NodeButtons.HorizontalAlignment = "Center"
-
-function New-SplashButton([string]$Text, [bool]$Primary) {
-    $b = New-Object System.Windows.Controls.Button
-    $b.Content = $Text
-    $b.FontFamily = New-Object System.Windows.Media.FontFamily("Segoe UI")
-    $b.FontSize = 12
-    $b.Padding = New-Object System.Windows.Thickness(14, 6, 14, 6)
-    $b.Margin = New-Object System.Windows.Thickness(5, 0, 5, 0)
-    $b.Cursor = [System.Windows.Input.Cursors]::Hand
-    if ($Primary) {
-        $b.Background = New-Object System.Windows.Media.SolidColorBrush([System.Windows.Media.Color]::FromRgb(255, 174, 0))
-        $b.Foreground = New-Object System.Windows.Media.SolidColorBrush([System.Windows.Media.Color]::FromRgb(15, 54, 125))
-        $b.FontWeight = "SemiBold"
-    }
-    return $b
-}
-
-$NodeDownloadButton = New-SplashButton "Download Node.js" $true
-$NodeCheckButton = New-SplashButton "Check Again" $false
-$NodeExitButton = New-SplashButton "Exit" $false
+$NodeDownloadButton = New-SplashButton "Download Node.js" 0xE896 "primary"
+$NodeCheckButton = New-SplashButton "Check Again" 0xE72C "secondary"
+$NodeExitButton = New-SplashButton "Exit" 0 "plain"
 $NodeButtons.Children.Add($NodeDownloadButton) | Out-Null
 $NodeButtons.Children.Add($NodeCheckButton) | Out-Null
 $NodeButtons.Children.Add($NodeExitButton) | Out-Null
 $NodePanel.Children.Add($NodeButtons) | Out-Null
 $Grid.Children.Add($NodePanel) | Out-Null
 
+function Set-WindowSize([double]$Width, [double]$Height) {
+    $Window.Width = $Width
+    $Window.Height = $Height
+    $area = [System.Windows.SystemParameters]::WorkArea
+    $Window.Left = $area.Left + [Math]::Max(0, ($area.Width - $Width) / 2)
+    $Window.Top = $area.Top + [Math]::Max(0, ($area.Height - $Height) / 2)
+}
+
 $script:ShowNodePanel = {
     $script:Phase = "NodeMissing"
     $LoadingText.Visibility = "Collapsed"
     $ProgressStack.Visibility = "Collapsed"
     $VersionText.Visibility = "Collapsed"
-    if ($Image) { $Image.Height = 90; $Image.Width = 160 }
+    if ($Image) {
+        if ($script:NodeLogo) { $Image.Source = $script:NodeLogo }
+        $Image.Width = 230
+        $Image.Height = 104
+        $Image.Margin = New-Object System.Windows.Thickness(0, 0, 0, 10)
+    }
+    $Border.Padding = New-Object System.Windows.Thickness(34, 26, 34, 30)
     $NodePanel.Visibility = "Visible"
-    $Window.Height = 470
-    $Window.Top = [Math]::Max(0, ([System.Windows.SystemParameters]::WorkArea.Height - $Window.Height) / 2)
+    Set-WindowSize 600 530
 }
 
 $script:HideNodePanel = {
@@ -342,23 +526,35 @@ $script:HideNodePanel = {
     $LoadingText.Visibility = "Visible"
     $ProgressStack.Visibility = "Visible"
     $VersionText.Visibility = "Visible"
-    if ($Image) { $Image.Height = 190; $Image.Width = 280 }
-    $Window.Height = 350
-    $Window.Top = [Math]::Max(0, ([System.Windows.SystemParameters]::WorkArea.Height - $Window.Height) / 2)
+    if ($Image) {
+        if ($script:FullLogo) { $Image.Source = $script:FullLogo }
+        $Image.Width = 280
+        $Image.Height = 190
+        $Image.Margin = New-Object System.Windows.Thickness(0)
+    }
+    $Border.Padding = New-Object System.Windows.Thickness(24)
+    Set-WindowSize 520 350
 }
 
 $NodeDownloadButton.Add_Click({
-    try { Start-Process $NodeDownloadUrl } catch { $NodeStatus.Text = "Open $NodeDownloadUrl in your browser." }
+    try { Start-Process $NodeDownloadUrl } catch { Set-NodeStatus "Open $NodeDownloadUrl in your browser." $true }
 })
 $NodeCheckButton.Add_Click({
     if (Test-NodeAvailable) {
-        $NodeStatus.Text = ""
+        Set-NodeStatus "" $false
         & $script:HideNodePanel
         & $script:StartAppRunner
     }
     else {
-        $NodeStatus.Text = "Node.js still not detected. Finish the installation, then try again."
+        Set-NodeStatus "Node.js still not detected. Finish the installation, then try again." $true
     }
+})
+$NodeCopyButton.Add_Click({
+    try {
+        [System.Windows.Clipboard]::SetText($NodeCommand)
+        Set-NodeStatus "Command copied to clipboard." $false
+    }
+    catch { Set-NodeStatus "Could not copy. Select the command and copy it manually." $true }
 })
 $NodeExitButton.Add_Click({ $Timer.Stop(); $Window.Close() })
 
