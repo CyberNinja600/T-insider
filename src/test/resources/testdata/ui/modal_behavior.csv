@@ -1,0 +1,4 @@
+Test Case ID,Test Case Description,Package Name,Host Address,Error Message,Expected Message
+TC-1,Dragging text out of a dialog does not close it,Drag Select Package,drag-select.example.com,,
+TC-2,Clicking outside a dialog does not close it,Keep Me Open,keep-me-open.example.com,,
+TC-3,Cancel still closes the dialog,Cancel Package,cancel.example.com,,

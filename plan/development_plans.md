@@ -155,7 +155,9 @@ Each feature lists what it does and the rules that must stay true.
 - Colors, fonts and sizes come from CSS variables set by the theme. Hard-coded colors are a bug,
   except the session status dots, which are a deliberate exception.
 - Dropdowns use `SearchableSelect`, open **downward only** and are searchable.
-- Dialogs use `withModalTransition`. Forms show inline `.field-error` messages, clear the error as
+- Dialogs use `withModalTransition` and are wrapped in `ModalOverlay`. Clicking the backdrop never closes a
+  dialog (it bounces instead), and a drag that starts inside and ends on the backdrop is ignored, so typed
+  text is never lost by accident. Dialogs close only through their own buttons (and Escape in confirm dialogs). Forms show inline `.field-error` messages, clear the error as
   the user types, and treat whitespace-only like empty. Do not rely on the `required` attribute.
 - State shared across components that is not React state (like session status) uses a small
   module store with `useSyncExternalStore`.
@@ -307,6 +309,7 @@ terminal-mode tests need a local PowerShell.
 | Highlight validation | `HighlightValidationTest` |
 | Settings (gradient, auto-enter, theme persisted) | `SettingsTest` |
 | Sessions tab and statuses | `SessionsTest` |
+| Dialog behavior: drag-select released outside, click outside (bounce), Cancel | `ModalBehaviorTest` |
 | Terminal mode: snippet run and paste, auto-enter, highlights, case toggle, toolbar | `TerminalModeTest` |
 
 Not yet covered: terminal split panes, per-terminal highlight state across tabs, splash screen and
@@ -332,5 +335,6 @@ finished, check each item and edit the matching section:
 |---|---|---|
 | 2026-12-15 | Migrated to Electron + React + Java backend; added snippets, highlights, split panes, sessions, themed color picker, boot loader, validation | `src/test/` suite (61 tests) |
 | 2026-12-15 | Created this development plan | - |
+| 2026-12-17 | Dialogs no longer close on a backdrop click or a drag released outside; a backdrop click gives a bounce | `ModalBehaviorTest` (3 tests) |
 | 2026-12-15 | Auto-update: replaced fixed 7s fetch / 20s pull timeouts with stall-based detection and pull progress on the splash | - (launcher script; checked by hand, see 4.4) |
 | 2026-12-17 | Redesigned the "Node.js is required" splash (cropped logo, step cards, command bar with copy button, styled buttons) | - (launcher script; previewed by rendering the splash) |

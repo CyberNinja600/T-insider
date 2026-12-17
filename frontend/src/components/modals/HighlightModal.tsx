@@ -3,6 +3,7 @@ import { withModalTransition } from '../common/withModalTransition';
 import { WordHighlight, HighlightPackage } from '../../types/models';
 import { isDefaultPackage } from '../../utils/defaults';
 import { Codicon } from '../common/Codicon';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { SearchableSelect } from '../common/SearchableSelect';
 import { ColorPicker } from '../common/ColorPicker';
 
@@ -83,7 +84,7 @@ const HighlightModalBase: React.FC<HighlightModalProps> = ({
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <ModalOverlay>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 'bold' }}>
@@ -182,7 +183,7 @@ const HighlightModalBase: React.FC<HighlightModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };
 

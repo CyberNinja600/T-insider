@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { withModalTransition } from '../common/withModalTransition';
 import { Snippet, SnippetPackage } from '../../types/models';
 import { Codicon } from '../common/Codicon';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { SearchableSelect } from '../common/SearchableSelect';
 
 interface SnippetModalProps {
@@ -61,7 +62,7 @@ const SnippetModalBase: React.FC<SnippetModalProps> = ({
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <ModalOverlay>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 'bold' }}>
@@ -125,7 +126,7 @@ const SnippetModalBase: React.FC<SnippetModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };
 

@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { withModalTransition } from '../common/withModalTransition';
 import { Codicon } from '../common/Codicon';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -31,7 +32,7 @@ const ConfirmModalBase: React.FC<ConfirmModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay" onClick={onCancel}>
+    <ModalOverlay>
       <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ width: 400 }}>
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 'bold' }}>
@@ -63,7 +64,7 @@ const ConfirmModalBase: React.FC<ConfirmModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };
 
