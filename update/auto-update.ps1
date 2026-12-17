@@ -12,7 +12,9 @@
       - Working directory has uncommitted modifications, staged files, or untracked changes
       - Git operation is currently in progress (.git/index.lock, rebase, merge, cherry-pick)
       - Local branch has unpushed commits ahead of origin (diverged ancestry)
-    Executes non-interactive fetch with timeout, and pulls strictly with --ff-only to ensure zero conflicts.
+    Executes non-interactive fetch and pulls strictly with --ff-only to ensure zero conflicts.
+    There is no total time limit: git is stopped only when it produces no output (--progress) for
+    a stall period, so slow but active downloads finish.
 #>
 
 [CmdletBinding()]
@@ -33,7 +35,10 @@ param(
     [string]$LogFile = "",
 
     [Parameter(Mandatory = $false)]
-    [int]$FetchTimeoutSeconds = 7
+    [int]$FetchStallSeconds = 15,
+
+    [Parameter(Mandatory = $false)]
+    [int]$PullStallSeconds = 30
 )
 
 $ErrorActionPreference = "Continue"
@@ -102,7 +107,7 @@ function Find-GitExecutable {
     return $null
 }
 
-function Invoke-GitCommand([string]$GitPath, [string[]]$Arguments, [int]$TimeoutSeconds = 0) {
+function Invoke-GitCommand([string]$GitPath, [string[]]$Arguments, [int]$StallTimeoutSeconds = 0, [scriptblock]$ProgressCallback = $null) {
     $pinfo = New-Object System.Diagnostics.ProcessStartInfo
     $pinfo.FileName = $GitPath
     $pinfo.WorkingDirectory = $ProjectDirectory
@@ -136,20 +141,42 @@ function Invoke-GitCommand([string]$GitPath, [string[]]$Arguments, [int]$Timeout
             return @{ ExitCode = -1; StdOut = ""; StdErr = "Failed to start git process." }
         }
 
-        if ($TimeoutSeconds -gt 0) {
-            $exited = $process.WaitForExit($TimeoutSeconds * 1000)
-            if (-not $exited) {
-                try { $process.Kill() } catch {}
-                return @{ ExitCode = -2; StdOut = ""; StdErr = "Git command timed out after $TimeoutSeconds seconds." }
+        # Read both streams incrementally. Every chunk of output counts as activity, so a slow
+        # but progressing download is never killed; only a command that goes silent for
+        # StallTimeoutSeconds is treated as stuck. Reading continuously also avoids pipe deadlocks.
+        $streams = @(
+            @{ Reader = $process.StandardOutput; Buffer = (New-Object char[] 4096); Text = (New-Object System.Text.StringBuilder); Task = $null; Done = $false },
+            @{ Reader = $process.StandardError; Buffer = (New-Object char[] 4096); Text = (New-Object System.Text.StringBuilder); Task = $null; Done = $false }
+        )
+        foreach ($s in $streams) { $s.Task = $s.Reader.ReadAsync($s.Buffer, 0, $s.Buffer.Length) }
+
+        $lastActivity = Get-Date
+        while ($true) {
+            foreach ($s in $streams) {
+                if ($s.Done -or -not $s.Task.IsCompleted) { continue }
+                $count = $s.Task.Result
+                if ($count -le 0) {
+                    $s.Done = $true
+                    continue
+                }
+                [void]$s.Text.Append($s.Buffer, 0, $count)
+                $lastActivity = Get-Date
+                if ($ProgressCallback) { & $ProgressCallback $s.Text.ToString() }
+                $s.Task = $s.Reader.ReadAsync($s.Buffer, 0, $s.Buffer.Length)
             }
-        }
-        else {
-            $process.WaitForExit()
+
+            if ($streams[0].Done -and $streams[1].Done) { break }
+
+            if ($StallTimeoutSeconds -gt 0 -and ((Get-Date) - $lastActivity).TotalSeconds -ge $StallTimeoutSeconds) {
+                & taskkill.exe /PID $process.Id /T /F 2>&1 | Out-Null
+                try { $process.Kill() } catch {}
+                return @{ ExitCode = -2; StdOut = ""; StdErr = "Git command made no progress for $StallTimeoutSeconds seconds and was stopped." }
+            }
+            Start-Sleep -Milliseconds 100
         }
 
-        $stdout = $process.StandardOutput.ReadToEnd().Trim()
-        $stderr = $process.StandardError.ReadToEnd().Trim()
-        return @{ ExitCode = $process.ExitCode; StdOut = $stdout; StdErr = $stderr }
+        $process.WaitForExit()
+        return @{ ExitCode = $process.ExitCode; StdOut = $streams[0].Text.ToString().Trim(); StdErr = $streams[1].Text.ToString().Trim() }
     }
     catch {
         return @{ ExitCode = -1; StdOut = ""; StdErr = $_.Exception.Message }
@@ -284,8 +311,8 @@ function Start-AutoUpdateWorkflow {
 
     # Step 7: Fetch origin with strict timeout
     Set-SplashProgress 15 "Checking for latest updates..."
-    Write-UpdateLog "INFO" "Fetching origin $TargetBranch (timeout: ${FetchTimeoutSeconds}s)..."
-    $fetchResult = Invoke-GitCommand -GitPath $GitPath -Arguments @("fetch", "origin", $TargetBranch) -TimeoutSeconds $FetchTimeoutSeconds
+    Write-UpdateLog "INFO" "Fetching origin $TargetBranch (stops only if silent for ${FetchStallSeconds}s)..."
+    $fetchResult = Invoke-GitCommand -GitPath $GitPath -Arguments @("fetch", "--progress", "origin", $TargetBranch) -StallTimeoutSeconds $FetchStallSeconds
 
     if ($fetchResult.ExitCode -ne 0) {
         $errMsg = if ($fetchResult.StdErr) { $fetchResult.StdErr } else { "Failed to contact remote repository or network timed out." }
@@ -348,7 +375,15 @@ function Start-AutoUpdateWorkflow {
     # Step 9: Execute Safe Fast-Forward Pull
     Set-SplashProgress 20 "Downloading latest updates..."
     Write-UpdateLog "INFO" "Pulling latest updates with --ff-only from origin/$TargetBranch..."
-    $pullResult = Invoke-GitCommand -GitPath $GitPath -Arguments @("pull", "--ff-only", "origin", $TargetBranch) -TimeoutSeconds 20
+    $pullProgress = {
+        param([string]$Text)
+        $found = [regex]::Matches($Text, '(\d{1,3})%')
+        if ($found.Count -gt 0) {
+            $pct = [Math]::Min(100, [int]$found[$found.Count - 1].Groups[1].Value)
+            Set-SplashProgress (20 + [int]($pct / 10)) "Downloading latest updates... $pct%"
+        }
+    }
+    $pullResult = Invoke-GitCommand -GitPath $GitPath -Arguments @("pull", "--progress", "--ff-only", "origin", $TargetBranch) -StallTimeoutSeconds $PullStallSeconds -ProgressCallback $pullProgress
 
     if ($pullResult.ExitCode -ne 0) {
         $pullErr = if ($pullResult.StdErr) { $pullResult.StdErr } else { "Git pull --ff-only failed." }
