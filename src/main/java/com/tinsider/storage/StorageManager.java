@@ -8,12 +8,17 @@ import com.tinsider.model.Snippet;
 import com.tinsider.model.SnippetPackage;
 import com.tinsider.model.WordHighlight;
 import com.tinsider.model.HighlightPackage;
+import com.tinsider.security.SecretUnavailableException;
+import com.tinsider.security.SecretVault;
+import com.tinsider.util.ActivityLogger;
 
 import java.io.*;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -181,28 +186,114 @@ public class StorageManager {
         }
     }
 
+    private static final Object HOSTS_LOCK = new Object();
+
+    /**
+     * Hosts as stored. Passwords are in their stored form ({@code enc:v1:...}); use
+     * {@link SecretVault#reveal(String)} to get the plain text, and never send them to the UI.
+     * A file that still holds plain text passwords (older versions) is encrypted here, once.
+     */
     public static List<HostProfile> loadHosts() {
-        File file = new File(HOSTS_FILE);
-        if (!file.exists()) {
-            return new ArrayList<>();
-        }
-        try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
-            Type listType = new TypeToken<ArrayList<HostProfile>>(){}.getType();
-            List<HostProfile> list = gson.fromJson(reader, listType);
-            List<HostProfile> result = list != null ? list : new ArrayList<>();
-            System.out.println("[StorageManager] Loaded " + result.size() + " hosts from " + HOSTS_FILE);
+        synchronized (HOSTS_LOCK) {
+            File file = new File(HOSTS_FILE);
+            if (!file.exists()) {
+                return new ArrayList<>();
+            }
+            List<HostProfile> result;
+            try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
+                Type listType = new TypeToken<ArrayList<HostProfile>>(){}.getType();
+                List<HostProfile> list = gson.fromJson(reader, listType);
+                result = list != null ? list : new ArrayList<>();
+                System.out.println("[StorageManager] Loaded " + result.size() + " hosts from " + HOSTS_FILE);
+            } catch (Exception e) {
+                e.printStackTrace();
+                return new ArrayList<>();
+            }
+
+            if (hasPlainPasswords(result)) {
+                migratePlainPasswords(result);
+            }
             return result;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ArrayList<>();
         }
     }
 
     public static void saveHosts(List<HostProfile> hosts) {
-        try (Writer writer = Files.newBufferedWriter(Paths.get(HOSTS_FILE), StandardCharsets.UTF_8)) {
-            gson.toJson(hosts, writer);
+        synchronized (HOSTS_LOCK) {
+            encryptPlainPasswords(hosts);
+            try {
+                writeHostsAtomically(hosts);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    /** Encrypts any plain text host password already in the config (called once at start-up). */
+    public static void migrateHostPasswords() {
+        loadHosts();
+    }
+
+    private static boolean hasPlainPasswords(List<HostProfile> hosts) {
+        for (HostProfile h : hosts) {
+            String p = h.getPassword();
+            if (p != null && !p.isEmpty() && !SecretVault.isEncrypted(p)) return true;
+        }
+        return false;
+    }
+
+    /** Encrypts in place. A password that cannot be encrypted is left as it is, so nothing is lost. */
+    private static boolean encryptPlainPasswords(List<HostProfile> hosts) {
+        boolean changed = false;
+        for (HostProfile h : hosts) {
+            String p = h.getPassword();
+            if (p == null || p.isEmpty() || SecretVault.isEncrypted(p)) continue;
+            try {
+                h.setPassword(SecretVault.encrypt(p));
+                changed = true;
+            } catch (SecretUnavailableException e) {
+                ActivityLogger.logSystemEvent("HOST_PASSWORD_NOT_ENCRYPTED", "A host password could not be encrypted yet: " + e.getMessage());
+            }
+        }
+        return changed;
+    }
+
+    private static void migratePlainPasswords(List<HostProfile> hosts) {
+        List<String> plainBefore = new ArrayList<>();
+        for (HostProfile h : hosts) plainBefore.add(h.getPassword());
+
+        if (!encryptPlainPasswords(hosts)) return;
+
+        try {
+            writeHostsAtomically(hosts);
+            // Make sure every password reads back correctly before we call the migration done
+            for (int i = 0; i < hosts.size(); i++) {
+                String original = plainBefore.get(i);
+                if (original == null || original.isEmpty() || SecretVault.isEncrypted(original)) continue;
+                if (!original.equals(SecretVault.reveal(hosts.get(i).getPassword()))) {
+                    throw new IOException("Encrypted password did not read back correctly");
+                }
+            }
+            ActivityLogger.logSystemEvent("HOST_PASSWORDS_ENCRYPTED", "Saved host passwords were encrypted.");
         } catch (Exception e) {
-            e.printStackTrace();
+            // Put the original passwords back so users notice nothing, and try again next time
+            for (int i = 0; i < hosts.size(); i++) hosts.get(i).setPassword(plainBefore.get(i));
+            try {
+                writeHostsAtomically(hosts);
+            } catch (Exception ignored) {}
+            ActivityLogger.logSystemEvent("HOST_PASSWORD_MIGRATION_FAILED", "Could not encrypt saved passwords: " + e.getMessage());
+        }
+    }
+
+    private static void writeHostsAtomically(List<HostProfile> hosts) throws IOException {
+        Path target = Paths.get(HOSTS_FILE);
+        Path tmp = target.resolveSibling(target.getFileName() + ".tmp");
+        try (Writer writer = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
+            gson.toJson(hosts, writer);
+        }
+        try {
+            Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 

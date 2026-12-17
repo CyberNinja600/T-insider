@@ -113,7 +113,21 @@ the working directory (the project root, where the launchers run the backend). T
 versions used, so existing data keeps working after an update.
 
 `config/` is listed in `.gitignore`, so updates never overwrite your data and it is never committed. Back it up if
-it matters to you, and remember it contains host passwords in clear text.
+it matters to you.
+
+### Saved passwords
+
+Host passwords are stored encrypted (AES-256-GCM, `enc:v1:...` in `hosts.json`), never in clear text, and the UI never
+receives them: the edit dialog only shows that a password is saved, and leaving the field empty keeps it. Passwords
+saved by older versions are encrypted automatically the first time the new version starts; nothing changes for the user.
+
+The key is generated on first use and stored **outside the project**: `%APPDATA%\T-Insider\master.key` on Windows
+(wrapped with the Windows account through DPAPI) and `~/.config/t-insider/master.key` on Linux/macOS (owner-only
+file). Set `TINSIDER_KEY_DIR` to use another folder. The key is git-ignored and must never be shared.
+
+A saved password can only be read by the same user on the same computer. If the key is lost (new Windows profile,
+config copied to another PC) the host stays, and connecting shows "The saved password for this host can't be read on
+this computer" until the password is entered again. Key-based login (Private Key Path) avoids stored passwords entirely.
 
 ---
 
@@ -263,4 +277,4 @@ Playwright (Java) tests in `src/test` drive a running T-Insider through its UI, 
 ./mvnw test -DskipE2e=false -DbaseUrl=http://localhost:8799 -Dpw.headless=false
 ```
 
-A normal build skips them. `AccessPointLifecycleTest` creates a connection, edits it, finds it in Access Points, connects, then deletes it (and `SnippetPackageTest` does the same for a snippet package), so run them against a throwaway config (`TINSIDER_CONFIG_DIR`) rather than your own hosts. The connect step uses the public demo SSH server `test.rebex.net` (user `demo`, password `password`), so it needs internet access; change the host in `access_point_lifecycle.csv` to use your own.
+A normal build skips them. `AccessPointLifecycleTest` creates a connection, edits it, finds it in Access Points, connects, then deletes it (and `SnippetPackageTest` does the same for a snippet package), so run them against a throwaway config (`TINSIDER_CONFIG_DIR`) and key folder (`TINSIDER_KEY_DIR`) rather than your own hosts. `PasswordSecurityTest` also needs `-Dtest.configDir=<that config folder>` to read `hosts.json`; without it those tests are skipped. The connect step uses the public demo SSH server `test.rebex.net` (user `demo`, password `password`), so it needs internet access; change the host in `access_point_lifecycle.csv` to use your own.

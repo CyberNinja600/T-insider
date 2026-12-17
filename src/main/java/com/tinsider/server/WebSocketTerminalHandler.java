@@ -4,6 +4,8 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.tinsider.model.HostProfile;
+import com.tinsider.security.SecretUnavailableException;
+import com.tinsider.terminal.SshErrorMessages;
 import com.tinsider.storage.StorageManager;
 import com.tinsider.terminal.TerminalManager;
 import com.tinsider.terminal.TerminalSession;
@@ -123,10 +125,10 @@ public class WebSocketTerminalHandler {
         int rows = json.has("rows") ? json.get("rows").getAsInt() : 24;
 
         new Thread(() -> {
+            HostProfile profile = null;
             try {
                 TerminalSession session;
                 if ("ssh".equalsIgnoreCase(type)) {
-                    HostProfile profile = null;
                     if (json.has("hostId")) {
                         String hostId = json.get("hostId").getAsString();
                         List<HostProfile> hosts = StorageManager.loadHosts();
@@ -185,9 +187,18 @@ public class WebSocketTerminalHandler {
                 connected.addProperty("type", session.getType());
                 ctx.send(connected.toString());
 
+            } catch (SecretUnavailableException ex) {
+                ActivityLogger.logSystemEvent("SAVED_PASSWORD_UNREADABLE", "Saved password could not be decrypted for session " + sessionId);
+                sendError(ctx, SshErrorMessages.SAVED_PASSWORD_UNREADABLE);
             } catch (Exception ex) {
                 ActivityLogger.logSystemEvent("TERMINAL_SPAWN_FAILED", "Failed to spawn session " + sessionId + ": " + ex.getMessage());
-                sendError(ctx, "Failed to start session: " + ex.getMessage());
+                if ("ssh".equalsIgnoreCase(type) && profile != null) {
+                    String target = (profile.getIp() != null && !profile.getIp().isEmpty() ? profile.getIp() : String.valueOf(profile.getUrl()))
+                            + (profile.getPort() > 0 ? ":" + profile.getPort() : "");
+                    sendError(ctx, SshErrorMessages.describe(ex, target));
+                } else {
+                    sendError(ctx, "Could not start the terminal.");
+                }
             }
         }, "terminal-spawner-" + sessionId).start();
     }
