@@ -2,7 +2,12 @@ package com.tinsider.server;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.tinsider.model.*;
+import com.tinsider.security.SecretUnavailableException;
+import com.tinsider.security.SecretVault;
 import com.tinsider.storage.StorageManager;
 import com.tinsider.terminal.TerminalManager;
 import io.javalin.Javalin;
@@ -12,6 +17,14 @@ import java.util.stream.Collectors;
 
 public class HttpServerRoutes {
     private static final Gson gson = new GsonBuilder().setPrettyPrinting().create();
+
+    private static JsonElement toPublicHost(HostProfile host) {
+        JsonObject json = gson.toJsonTree(host).getAsJsonObject();
+        String password = host.getPassword();
+        json.remove("password");
+        json.addProperty("hasPassword", password != null && !password.isEmpty());
+        return json;
+    }
 
     public static void register(Javalin app) {
         // Status & Health
@@ -30,20 +43,48 @@ public class HttpServerRoutes {
         });
 
         // Hosts CRUD
+        // Passwords never leave the backend: the UI only learns whether one is saved (hasPassword)
         app.get("/api/hosts", ctx -> {
-            ctx.result(gson.toJson(StorageManager.loadHosts())).contentType("application/json");
+            List<JsonElement> hosts = new ArrayList<>();
+            for (HostProfile h : StorageManager.loadHosts()) hosts.add(toPublicHost(h));
+            ctx.result(gson.toJson(hosts)).contentType("application/json");
         });
 
         app.post("/api/hosts", ctx -> {
-            HostProfile host = gson.fromJson(ctx.body(), HostProfile.class);
+            JsonObject body = JsonParser.parseString(ctx.body()).getAsJsonObject();
+            boolean clearPassword = body.has("clearPassword") && body.get("clearPassword").getAsBoolean();
+            body.remove("clearPassword");
+            body.remove("hasPassword");
+
+            HostProfile host = gson.fromJson(body, HostProfile.class);
             if (host.getId() == null || host.getId().trim().isEmpty()) {
                 host.setId(UUID.randomUUID().toString());
             }
             List<HostProfile> hosts = new ArrayList<>(StorageManager.loadHosts());
+            HostProfile existing = null;
+            for (HostProfile h : hosts) {
+                if (h.getId() != null && h.getId().equals(host.getId())) existing = h;
+            }
+
+            String typed = host.getPassword();
+            if (clearPassword) {
+                host.setPassword(null);
+            } else if (typed == null || typed.isEmpty()) {
+                // nothing typed: keep the password that is already saved
+                host.setPassword(existing != null ? existing.getPassword() : null);
+            } else {
+                try {
+                    host.setPassword(SecretVault.encrypt(typed));
+                } catch (SecretUnavailableException e) {
+                    // keep it as typed; it is encrypted on the next save or start-up
+                    host.setPassword(typed);
+                }
+            }
+
             hosts.removeIf(h -> h.getId() != null && h.getId().equals(host.getId()));
             hosts.add(host);
             StorageManager.saveHosts(hosts);
-            ctx.result(gson.toJson(host)).contentType("application/json");
+            ctx.result(gson.toJson(toPublicHost(host))).contentType("application/json");
         });
 
         app.delete("/api/hosts/{id}", ctx -> {

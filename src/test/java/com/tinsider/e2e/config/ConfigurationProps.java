@@ -29,6 +29,14 @@ public interface ConfigurationProps extends Config {
     @Key("pw.timeout")
     int pwTimeout();
 
+    /**
+     * Config folder of the backend under test ({@code -Dtest.configDir=...}). Only the password
+     * security tests need it, to read hosts.json; they are skipped when it is not set.
+     */
+    @Key("test.configDir")
+    @DefaultValue("")
+    String testConfigDir();
+
     @Key("test.data.basePath")
     String testDataBasePath();
 }

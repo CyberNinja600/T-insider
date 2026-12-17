@@ -98,6 +98,11 @@ public final class AppApiClient {
     }
 
     public static String createHost(String name, String ip, int port, String username) {
+        return createHost(name, ip, port, username, "x");
+    }
+
+    public static String createHost(
+            String name, String ip, int port, String username, String password) {
         return post(
                 "/api/hosts",
                 "{\"name\":"
@@ -108,7 +113,31 @@ public final class AppApiClient {
                         + port
                         + ",\"username\":"
                         + quote(username)
-                        + ",\"password\":\"x\"}");
+                        + ",\"password\":"
+                        + quote(password)
+                        + "}");
+    }
+
+    /** The id of the host with this name, or null. Hosts are listed with the id first, then the name. */
+    public static String findHostId(String name) {
+        try {
+            HttpRequest request =
+                    HttpRequest.newBuilder(URI.create(baseUrl() + "/api/hosts")).GET().build();
+            String body = CLIENT.send(request, HttpResponse.BodyHandlers.ofString()).body();
+            Matcher matcher =
+                    Pattern.compile(
+                                    "\"id\"\\s*:\\s*\"([^\"]+)\"[^{}]*?\"name\"\\s*:\\s*"
+                                            + Pattern.quote(quote(name)))
+                            .matcher(body);
+            return matcher.find() ? matcher.group(1) : null;
+        } catch (IOException | InterruptedException e) {
+            throw new IllegalStateException("GET /api/hosts failed", e);
+        }
+    }
+
+    public static void deleteHostByName(String name) {
+        String id = findHostId(name);
+        if (id != null) deleteHost(id);
     }
 
     public static void deleteSnippet(String id) {

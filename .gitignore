@@ -91,3 +91,22 @@ Thumbs.db
 
 # Themes folder
 /themes/
+
+# ==============================================================================
+# Secrets: encryption keys, private keys and temp files of the encrypted password store.
+# The master key lives in the user profile (outside the project), but these entries keep it out
+# of git even if TINSIDER_KEY_DIR points inside the project folder.
+# ==============================================================================
+master.key
+master.key.*
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+/keys/
+/.tinsider-keys/
+.tinsider/
+*.tmp
+*.unreadable-*
