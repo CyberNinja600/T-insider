@@ -2,6 +2,7 @@ import React from 'react';
 import { withModalTransition } from '../common/withModalTransition';
 import { TerminalTheme } from '../../types/models';
 import { Codicon } from '../common/Codicon';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { SearchableSelect } from '../common/SearchableSelect';
 
 interface SettingsModalProps {
@@ -30,7 +31,7 @@ const SettingsModalBase: React.FC<SettingsModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <ModalOverlay>
       <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ width: 440 }}>
         <div className="modal-header">
           <span style={{ fontSize: 13, fontWeight: 'bold', color: 'var(--text-title)' }}>
@@ -102,7 +103,7 @@ const SettingsModalBase: React.FC<SettingsModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };
 

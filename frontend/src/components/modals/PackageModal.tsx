@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { withModalTransition } from '../common/withModalTransition';
 import { Codicon } from '../common/Codicon';
+import { ModalOverlay } from '../common/ModalOverlay';
 
 interface PackageModalProps {
   isOpen: boolean;
@@ -33,7 +34,7 @@ const PackageModalBase: React.FC<PackageModalProps> = ({
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <ModalOverlay>
       <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ width: 380 }}>
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 'bold' }}>
@@ -73,7 +74,7 @@ const PackageModalBase: React.FC<PackageModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </ModalOverlay>
   );
 };
 
