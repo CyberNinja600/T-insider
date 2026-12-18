@@ -231,7 +231,8 @@ export const XtermView: React.FC<XtermViewProps> = ({
       (err) => {
         setLoading(false);
         if (getSessionStatus(options.sessionId) !== 'connected') setSessionStatus(options.sessionId, 'failed');
-        term.writeln(`\r\n\x1b[31m[Error] ${err}\x1b[0m`);
+        // The backend sends a plain, user-facing sentence; no log level or exception text
+        term.writeln(`\r\n\x1b[31m${err}\x1b[0m`);
       }
     );
 

@@ -4,6 +4,7 @@ import com.pty4j.PtyProcess;
 import com.pty4j.PtyProcessBuilder;
 import com.tinsider.model.HostProfile;
 import com.tinsider.model.ParsedUrl;
+import com.tinsider.security.SecretVault;
 import com.tinsider.util.ActivityLogger;
 import org.apache.sshd.client.SshClient;
 import org.apache.sshd.client.channel.ChannelShell;
@@ -102,17 +103,21 @@ public class TerminalManager {
             connectPort = host.getPort() > 0 ? host.getPort() : 22;
         }
 
+        // Decrypt first: a password that cannot be read fails right away, before any network traffic
+        final String plainPassword = SecretVault.reveal(host.getPassword());
+
         SshClient client = SshClient.setUpDefaultClient();
         org.apache.sshd.core.CoreModuleProperties.HEARTBEAT_INTERVAL.set(client, Duration.ofSeconds(15));
         org.apache.sshd.core.CoreModuleProperties.HEARTBEAT_REQUEST.set(client, "keepalive@openssh.com");
         client.start();
 
+        try {
         ClientSession session = client.connect(connectUser, connectIp, connectPort)
                 .verify(8000)
                 .getSession();
 
-        if (host.getPassword() != null && !host.getPassword().isEmpty()) {
-            session.addPasswordIdentity(host.getPassword());
+        if (plainPassword != null && !plainPassword.isEmpty()) {
+            session.addPasswordIdentity(plainPassword);
         }
 
         // Support private key authentication if keyPath is specified
@@ -148,6 +153,11 @@ public class TerminalManager {
         activeSessions.put(sessionId, sshSession);
         ActivityLogger.logSystemEvent("SSH_CONNECTION_SUCCESS", "Successfully established SSH connection to host: " + title);
         return sshSession;
+        } catch (Exception e) {
+            // do not leave the client threads running after a failed connection
+            try { client.stop(); } catch (Exception ignored) {}
+            throw e;
+        }
     }
 
     public void closeSession(String sessionId) {

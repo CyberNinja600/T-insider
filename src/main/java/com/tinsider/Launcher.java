@@ -1,6 +1,7 @@
 package com.tinsider;
 
 import com.tinsider.server.BackendServer;
+import com.tinsider.storage.StorageManager;
 import com.tinsider.util.StartupSignal;
 
 public class Launcher {
@@ -24,6 +25,8 @@ public class Launcher {
         }
 
         StartupSignal.signalApplicationStarting();
+        // encrypt host passwords saved as plain text by older versions, before anything reads them
+        StorageManager.migrateHostPasswords();
         BackendServer.start(port);
 
         // Clean shutdown hook

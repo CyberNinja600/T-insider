@@ -2,7 +2,12 @@ export interface HostProfile {
   id: string;
   name: string;
   username: string;
+  /** Only sent to the backend when the user types a new one; the backend never returns it. */
   password?: string;
+  /** True when a password is saved on the backend (the password itself is never sent to the UI). */
+  hasPassword?: boolean;
+  /** Ask the backend to delete the saved password. */
+  clearPassword?: boolean;
   ip?: string;
   port?: number;
   keyPath?: string;

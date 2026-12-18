@@ -11,6 +11,8 @@ import com.tinsider.e2e.ui.page.DashboardPage;
 
 import io.qameta.allure.Step;
 
+import java.util.regex.Pattern;
+
 /**
  * Terminal mode: tab bar, terminal area and the snippet sidebar.
  *
@@ -29,9 +31,14 @@ public class TerminalWorkspacePage extends DashboardPage {
         return page.locator(".terminal-loading");
     }
 
+    /** Any failure message the app prints in the terminal (the messages are plain sentences). */
     public Locator getTerminalErrors() {
         return page.locator(".xterm-rows")
-                .filter(new Locator.FilterOptions().setHasText("[Error]"));
+                .filter(
+                        new Locator.FilterOptions()
+                                .setHasText(
+                                        Pattern.compile(
+                                                "Authentication failed|Could not|can't be read|WebSocket connection error")));
     }
 
     public Locator getTerminalDisconnectedNotice() {

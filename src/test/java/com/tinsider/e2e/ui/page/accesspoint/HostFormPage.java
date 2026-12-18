@@ -91,6 +91,16 @@ public class HostFormPage extends BasePage {
         return this;
     }
 
+    public Locator getPasswordField() {
+        return modalComponent.getInput(getOpenModal(), "Password Authentication");
+    }
+
+    public Locator getRemoveSavedPasswordButton() {
+        return getOpenModal().getByRole(
+                com.microsoft.playwright.options.AriaRole.BUTTON,
+                new Locator.GetByRoleOptions().setName("Remove saved password"));
+    }
+
     public Locator getHostAddressError() {
         return modalComponent.getFieldError(getOpenModal(), "Host / IP Address *");
     }

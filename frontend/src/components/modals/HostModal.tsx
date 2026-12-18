@@ -23,6 +23,9 @@ const HostModalBase: React.FC<HostModalProps> = ({
   const [username, setUsername] = useState('root');
   const [password, setPassword] = useState('');
   const [keyPath, setKeyPath] = useState('');
+  // The saved password is never loaded into the form; leaving the field empty keeps it
+  const [hasSavedPassword, setHasSavedPassword] = useState(false);
+  const [passwordRemoved, setPasswordRemoved] = useState(false);
   const [errors, setErrors] = useState<{ ip?: string; port?: string; username?: string }>({});
   const clearError = (field: 'ip' | 'port' | 'username') => setErrors((prev) => ({ ...prev, [field]: undefined }));
 
@@ -32,7 +35,8 @@ const HostModalBase: React.FC<HostModalProps> = ({
       setIp(initialHost.url || initialHost.ip || '');
       setPort((initialHost.port && initialHost.port > 0) ? initialHost.port : 22);
       setUsername(initialHost.username || 'root');
-      setPassword(initialHost.password || '');
+      setPassword('');
+      setHasSavedPassword(!!initialHost.hasPassword);
       setKeyPath(initialHost.keyPath || '');
     } else {
       setName('');
@@ -41,7 +45,9 @@ const HostModalBase: React.FC<HostModalProps> = ({
       setUsername('root');
       setPassword('');
       setKeyPath('');
+      setHasSavedPassword(false);
     }
+    setPasswordRemoved(false);
     setErrors({});
   }, [initialHost, isOpen]);
 
@@ -69,6 +75,7 @@ const HostModalBase: React.FC<HostModalProps> = ({
       port: portNumber,
       username: username.trim(),
       password: password || undefined,
+      clearPassword: passwordRemoved && !password ? true : undefined,
       keyPath: keyPath.trim() || undefined,
     });
     onClose();
@@ -144,10 +151,30 @@ const HostModalBase: React.FC<HostModalProps> = ({
               <label>Password Authentication</label>
               <input
                 type="password"
-                placeholder="Password (optional if using key)"
+                autoComplete="new-password"
+                placeholder={
+                  hasSavedPassword && !passwordRemoved
+                    ? 'Password saved - type to replace it'
+                    : 'Password (optional if using key)'
+                }
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
+              {hasSavedPassword && !passwordRemoved && (
+                <button
+                  type="button"
+                  className="button"
+                  style={{ marginTop: 6, padding: '2px 8px', fontSize: 11 }}
+                  onClick={() => setPasswordRemoved(true)}
+                >
+                  Remove saved password
+                </button>
+              )}
+              {passwordRemoved && (
+                <div style={{ marginTop: 6, fontSize: 11, color: 'var(--text-secondary)' }}>
+                  The saved password will be removed when you save.
+                </div>
+              )}
             </div>
 
             <div className="form-group">

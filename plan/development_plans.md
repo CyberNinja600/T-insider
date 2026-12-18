@@ -85,6 +85,10 @@ Each feature lists what it does and the rules that must stay true.
 - Local shells (PowerShell, Command Prompt, Git Bash and others found on the machine) and saved
   SSH hosts. Double-click or Connect opens a terminal tab.
 - Host profile: name, host/IP, port, username, password, optional private key path.
+- Saved passwords are encrypted (see 3.6) and never returned to the UI. The edit dialog shows only that a
+  password is saved; an empty field keeps it, typing replaces it, and "Remove saved password" clears it.
+- SSH failures print a short plain sentence in the terminal (wrong password, host unreachable, saved password
+  unreadable). No log level, exception name or stack trace is ever shown to the user.
 - Validation: host and username cannot be blank or whitespace-only; port must be 1-65535.
   Errors show inline under the field.
 - The last opened host is selected again on the next launch.
@@ -177,6 +181,22 @@ Each feature lists what it does and the rules that must stay true.
 ### 3.4 Naming and structure
 - Components: `PascalCase.tsx`. Utilities: `camelCase.ts`. CSS classes: `kebab-case`.
 - Page objects, components, test data and tests follow the layout in section 6.2.
+
+### 3.6 Secrets (host passwords)
+- Passwords are encrypted by `security/SecretVault` (AES-256-GCM, stored as `enc:v1:<base64>`). A hash cannot be
+  used: SSH needs the original password.
+- The master key is random and lives in the user's profile, never in the project or `config/`: Windows
+  `%APPDATA%\T-Insider\master.key` (DPAPI-wrapped), Linux/macOS `~/.config/t-insider/master.key` (owner-only).
+  `TINSIDER_KEY_DIR` overrides the folder. Key files and `*.key`, `*.pem` and similar are git-ignored; keep that
+  list complete when adding new secret files.
+- `StorageManager` returns passwords in stored form; only `SecretVault.reveal` (used by `TerminalManager`) gives
+  plain text, and only right before connecting. `GET/POST /api/hosts` never contain a password, only
+  `hasPassword`; a POST without a password keeps the saved one, `clearPassword: true` removes it.
+- Plain text passwords from older versions are encrypted on start-up and on load; the file is replaced
+  atomically, each value is read back before the migration counts, and on any failure the original is restored.
+- A password that cannot be decrypted must never crash or drop the host: the user gets the "can't be read"
+  message and re-enters it. An unreadable key file is kept aside as `master.key.unreadable-<time>`, not deleted.
+- Never log passwords, keys or decrypted values.
 
 ### 3.5 Safety rules
 - Never commit or publish `config/`, `.env`, logs or machine-local files.
@@ -284,12 +304,13 @@ resources/
 - Dialog labels are not bound to inputs; use `ModalComponent.getFormGroup` and friends.
 
 ### 6.4 Running the tests safely
-Run against a throwaway backend with its own empty config folder, never the real `config/`:
+Run against a throwaway backend with its own empty config **and key** folder, never the real `config/` or key:
 
 ```
 TMPCFG="$(mktemp -d)"
-TINSIDER_CONFIG_DIR="$TMPCFG" PORT=8799 ./mvnw -q exec:java &
-./mvnw test -DskipE2e=false -DbaseUrl=http://localhost:8799 -Dpw.slowMotion=0 -Dpw.timeout=8000 -Dpw.headless=true
+TMPKEY="$(mktemp -d)"
+TINSIDER_CONFIG_DIR="$TMPCFG" TINSIDER_KEY_DIR="$TMPKEY" PORT=8799 ./mvnw -q exec:java &
+./mvnw test -DskipE2e=false -DbaseUrl=http://localhost:8799 -Dtest.configDir="$TMPCFG" -Dpw.slowMotion=0 -Dpw.timeout=8000 -Dpw.headless=true
 curl -X POST -H "X-TInsider-Shutdown: 1" localhost:8799/api/shutdown
 ```
 
@@ -310,6 +331,7 @@ terminal-mode tests need a local PowerShell.
 | Settings (gradient, auto-enter, theme persisted) | `SettingsTest` |
 | Sessions tab and statuses | `SessionsTest` |
 | Dialog behavior: drag-select released outside, click outside (bounce), Cancel | `ModalBehaviorTest` |
+| Password encryption, hidden in edit dialog, legacy migration, friendly SSH failure messages (needs `-Dtest.configDir`) | `PasswordSecurityTest` |
 | Terminal mode: snippet run and paste, auto-enter, highlights, case toggle, toolbar | `TerminalModeTest` |
 
 Not yet covered: terminal split panes, per-terminal highlight state across tabs, splash screen and
@@ -336,5 +358,6 @@ finished, check each item and edit the matching section:
 | 2026-12-15 | Migrated to Electron + React + Java backend; added snippets, highlights, split panes, sessions, themed color picker, boot loader, validation | `src/test/` suite (61 tests) |
 | 2026-12-15 | Created this development plan | - |
 | 2026-12-17 | Dialogs no longer close on a backdrop click or a drag released outside; a backdrop click gives a bounce | `ModalBehaviorTest` (3 tests) |
+| 2026-12-17 | Host passwords encrypted with a per-user key outside the project, hidden from the UI, plain text migrated automatically, plain error messages for failed SSH | `PasswordSecurityTest` (5 tests) |
 | 2026-12-15 | Auto-update: replaced fixed 7s fetch / 20s pull timeouts with stall-based detection and pull progress on the splash | - (launcher script; checked by hand, see 4.4) |
 | 2026-12-17 | Redesigned the "Node.js is required" splash (cropped logo, step cards, command bar with copy button, styled buttons) | - (launcher script; previewed by rendering the splash) |
