@@ -15,6 +15,17 @@ else
     LOCAL_JAVA_BIN="${LOCAL_JDK_HOME}/bin/java"
 fi
 
+# Auto-update (see update/auto-update.sh and splash/launcher.config.properties). Never blocks the launch.
+# After a successful update this script itself may have changed, so restart it once on the new version.
+if [ -z "$TINSIDER_UPDATED" ] && [ -f "${SCRIPT_DIR}/update/auto-update.sh" ]; then
+    UPDATE_RC=0
+    bash "${SCRIPT_DIR}/update/auto-update.sh" "$SCRIPT_DIR" || UPDATE_RC=$?
+    if [ "$UPDATE_RC" = "10" ]; then
+        export TINSIDER_UPDATED=1
+        exec bash "${SCRIPT_DIR}/tinsider.sh" "$@"
+    fi
+fi
+
 is_java21_or_higher() {
     local java_cmd="$1"
     if [ -x "$java_cmd" ]; then
@@ -190,7 +201,13 @@ echo "[INFO] Launching T-Insider desktop app..."
 # Always run inside the Electron app. There is intentionally NO browser fallback:
 # the backend is also reachable at http://localhost:8765 for anyone who opens that link manually.
 if [ -x "${SCRIPT_DIR}/node_modules/.bin/electron" ]; then
-    "${SCRIPT_DIR}/node_modules/.bin/electron" "${SCRIPT_DIR}/electron/main.cjs" &
+    ELECTRON_FLAGS=""
+    # Chromium refuses to start as root (common on Kali) unless the sandbox is disabled
+    if [ "$(id -u)" = "0" ]; then
+        echo "[WARN] Running as root - launching Electron with --no-sandbox."
+        ELECTRON_FLAGS="--no-sandbox"
+    fi
+    "${SCRIPT_DIR}/node_modules/.bin/electron" $ELECTRON_FLAGS "${SCRIPT_DIR}/electron/main.cjs" &
 else
     echo "[ERROR] The Electron desktop runtime is not installed (npm install may have failed)."
     echo "        See logs/npm-install.log, fix the problem and start T-Insider again."
