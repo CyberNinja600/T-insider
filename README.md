@@ -182,7 +182,7 @@ frontend/                    React + TypeScript UI (src/components, src/utils, s
 src/main/java/com/tinsider/  backend: server, terminal, storage, model, config
 src/main/resources/          app icon and codicon font
 splash/                      Windows splash screen and JDK / dependency install scripts
-update/                      Git auto-update script
+update/                      Git auto-update scripts (auto-update.ps1 Windows, auto-update.sh Linux/macOS)
 bundled-themes/              themes shipped with the app (tracked in git)
 themes/                      your own *.terminal themes (git-ignored)
 config/                      your data (git-ignored)
@@ -237,14 +237,17 @@ detected through `C:\Windows\System32\bash.exe`. PowerShell and Command Prompt a
 
 ## 6. Updates
 
-The Windows splash screen can pull updates automatically. This is controlled in `splash/launcher.config.properties`:
+T-Insider can pull updates automatically on every launch: the Windows splash screen runs `update/auto-update.ps1`, and
+`tinsider.sh` (Linux/macOS) runs `update/auto-update.sh`. Both use the same safety rules and the same settings in
+`splash/launcher.config.properties`. After a Linux/macOS update, `tinsider.sh` restarts itself once so the new version is used.
+Results are logged to `logs/update.log`.
 
 ```properties
 auto.update.enabled=true
 target.branch=main
 ```
 
-`update/auto-update.ps1` fast-forwards the checkout to `origin/<target.branch>`. It does nothing when Git is missing,
+The updater fast-forwards the checkout to `origin/<target.branch>`. It does nothing when Git is missing,
 the folder is not a Git repository, HEAD is detached, you are on a different branch, there are uncommitted changes
 or unpushed commits, or a Git operation is in progress. It only ever fast-forwards, so it cannot cause conflicts.
 
