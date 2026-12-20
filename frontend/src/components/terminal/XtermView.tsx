@@ -247,14 +247,9 @@ export const XtermView: React.FC<XtermViewProps> = ({
       } catch (ignored) {}
     };
 
-    // Live highlighting
+    // Live highlighting (subscribes to write / scroll / resize / buffer events itself)
     const highlighter = new TerminalHighlighter(term);
     highlighterRef.current = highlighter;
-    const hlDisposables = [
-      term.onWriteParsed(() => highlighter.schedule()),
-      term.onScroll(() => highlighter.schedule()),
-      term.onResize(() => highlighter.schedule()),
-    ];
 
     socket.connect();
     socketRef.current = socket;
@@ -292,7 +287,6 @@ export const XtermView: React.FC<XtermViewProps> = ({
       removeSelectionFix();
       searchDisposable.dispose();
       searchRef.current = null;
-      hlDisposables.forEach((d) => d.dispose());
       highlighter.dispose();
       highlighterRef.current = null;
       liveTerminals.delete(options.sessionId);
