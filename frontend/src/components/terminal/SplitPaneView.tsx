@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useContext, createContext, useLayoutEffect } from 'react';
 import { TerminalTheme, WordHighlight } from '../../types/models';
 import { Codicon } from '../common/Codicon';
-import { beginSplitAnimation } from '../../utils/splitAnimation';
 import { useContextMenu } from '../common/ContextMenu';
 
 export type SplitDirection = 'horizontal' | 'vertical';
@@ -149,6 +148,22 @@ const LeafView: React.FC<SplitPaneViewProps & { node: Extract<LayoutNode, { type
       el.removeEventListener('mouseleave', leave);
     };
   }, [pane.id]);
+  // A tab dropped onto an empty placeholder takes its place: fade / scale the adopted pane in once
+  useLayoutEffect(() => {
+    if (!freshPaneIds.has(pane.id)) return;
+    freshPaneIds.delete(pane.id);
+    const el = leafRef.current;
+    if (!el || typeof el.animate !== 'function') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    el.animate(
+      [
+        { opacity: 0, transform: 'scale(0.97)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 240, easing: SPLIT_EASING }
+    );
+  }, [pane.id]);
+
   const [dropPos, setDropPos] = useState<DropPosition | 'center' | null>(null);
 
   const { registerSlot } = ctx;
@@ -348,6 +363,7 @@ const LeafView: React.FC<SplitPaneViewProps & { node: Extract<LayoutNode, { type
         >
           {dropPos && (
             <div
+              className="tab-drop-overlay"
               style={{
                 position: 'absolute',
                 ...overlayRect(dropPos),
@@ -364,18 +380,37 @@ const LeafView: React.FC<SplitPaneViewProps & { node: Extract<LayoutNode, { type
   );
 };
 
-/** Split nodes that were just created by a split action: they animate open once (see SplitView). */
-export const freshSplits = new WeakSet<object>();
+/**
+ * Split nodes that were just created (split action or a tab dropped onto a pane edge), mapped to the side
+ * that holds the new content. They animate open once (see SplitView).
+ */
+export const freshSplits = new WeakMap<object, 'first' | 'second'>();
+/** Pane ids that just appeared in place (tab dropped onto an empty placeholder): they fade in once. */
+export const freshPaneIds = new Set<string>();
 export const SPLIT_ANIMATION_MS = 400;
 const SPLIT_EASING = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
 const SplitView: React.FC<SplitPaneViewProps & { node: Extract<LayoutNode, { type: 'split' }> }> = (props) => {
   const { node } = props;
-  const isFresh = useRef(freshSplits.has(node));
-  const [ratio, setRatio] = useState(isFresh.current ? 1 : node.ratio || 0.5);
+  /** Side holding the newly opened content, or null when this split did not just open. */
+  const freshSide = useRef<'first' | 'second' | null>(freshSplits.get(node) ?? null);
+  const [ratio, setRatio] = useState(
+    freshSide.current === 'second' ? 1 : freshSide.current === 'first' ? 0 : node.ratio || 0.5
+  );
   const [animating, setAnimating] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const isDragging = useRef(false);
+
+  /*
+   * Open / close animation: each side's content gets a fixed pixel size and only its outer box animates,
+   * clipping it. The growing side gets its FINAL size right away (one refit; it is revealed as it grows),
+   * the shrinking side keeps its CURRENT size (it is covered as it shrinks, refits once at the end).
+   * Content stays anchored to the outer edges, so the divider sweeps across with no gaps and no per-frame
+   * terminal refits.
+   */
+  const [frozen, setFrozen] = useState<{ first: number; second: number } | null>(null);
+  const axisSize = (el: Element | undefined | null) =>
+    el ? (node.direction === 'horizontal' ? (el as HTMLElement).clientWidth : (el as HTMLElement).clientHeight) : 0;
 
   // A pane being closed shrinks away while its sibling grows to fill the space
   const closingSide: 'first' | 'second' | null =
@@ -384,16 +419,23 @@ const SplitView: React.FC<SplitPaneViewProps & { node: Extract<LayoutNode, { typ
       : node.second.type === 'leaf' && props.closingPaneIds?.has(node.second.pane.id)
         ? 'second'
         : null;
+  useLayoutEffect(() => {
+    if (!closingSide) return;
+    const el = containerRef.current;
+    if (!el) return;
+    const full = axisSize(el);
+    const closing = axisSize(el.children[closingSide === 'first' ? 0 : 2]);
+    setFrozen(closingSide === 'first' ? { first: closing, second: full } : { first: full, second: closing });
+    return () => setFrozen(null);
+  }, [closingSide, node.direction]);
   useEffect(() => {
     if (!closingSide) return;
-    const endAnimation = beginSplitAnimation(); // terminals do not refit until the animation is over
-    setAnimating(true);
-    setRatio(closingSide === 'first' ? 0 : 1);
-    const timer = setTimeout(endAnimation, SPLIT_ANIMATION_MS + 40);
-    return () => {
-      clearTimeout(timer);
-      endAnimation();
-    };
+    // Next frame, so the frozen sizes are committed before the outer boxes start moving
+    const raf = requestAnimationFrame(() => {
+      setAnimating(true);
+      setRatio(closingSide === 'first' ? 0 : 1);
+    });
+    return () => cancelAnimationFrame(raf);
   }, [closingSide]);
 
   // When the closing pane is finally removed, this component can be reused for the surviving
@@ -410,20 +452,25 @@ const SplitView: React.FC<SplitPaneViewProps & { node: Extract<LayoutNode, { typ
     }
   }, [closingSide, node]);
 
-  // A newly split pane opens smoothly: the existing pane shrinks while the new one grows in
-  useEffect(() => {
-    if (!isFresh.current) return;
+  // A newly opened split: the new content grows in while the existing pane shrinks (and is covered)
+  useLayoutEffect(() => {
+    const side = freshSide.current;
+    if (!side) return;
     freshSplits.delete(node);
-    const endAnimation = beginSplitAnimation();
+    const el = containerRef.current;
+    const full = axisSize(el);
+    const r = node.ratio || 0.5;
+    // Before the first paint: existing side keeps the full size, new side gets its final size
+    setFrozen(side === 'second' ? { first: full, second: (1 - r) * full } : { first: r * full, second: full });
     let raf2 = 0;
     let timer: ReturnType<typeof setTimeout>;
     const raf1 = requestAnimationFrame(() => {
       raf2 = requestAnimationFrame(() => {
         setAnimating(true);
-        setRatio(node.ratio || 0.5);
+        setRatio(r);
         timer = setTimeout(() => {
           setAnimating(false);
-          endAnimation();
+          setFrozen(null); // back to fluid sizes: the existing pane refits to its new size once
         }, SPLIT_ANIMATION_MS + 40);
       });
     });
@@ -431,11 +478,43 @@ const SplitView: React.FC<SplitPaneViewProps & { node: Extract<LayoutNode, { typ
       cancelAnimationFrame(raf1);
       cancelAnimationFrame(raf2);
       clearTimeout(timer);
-      endAnimation();
     };
   }, []);
 
   const isHorizontal = node.direction === 'horizontal';
+  const sizeProp = isHorizontal ? 'width' : 'height';
+  const crossProp = isHorizontal ? 'height' : 'width';
+
+  /** Outer box of a side: animates its size and clips its content. */
+  const outerBox = (side: 'first' | 'second'): React.CSSProperties => ({
+    overflow: 'hidden',
+    display: 'flex',
+    flexDirection: isHorizontal ? 'row' : 'column',
+    // content stays anchored to the container's outer edge, so it doesn't slide while the box resizes
+    justifyContent: side === 'first' ? 'flex-start' : 'flex-end',
+  });
+
+  /** Inner box: full size normally; a frozen pixel size while a pane closes. */
+  const innerBox = (side: 'first' | 'second'): React.CSSProperties => {
+    const px = frozen ? frozen[side] : null;
+    return {
+      [sizeProp]: px !== null ? `${px}px` : '100%',
+      [crossProp]: '100%',
+      flexShrink: 0,
+      position: 'relative',
+    };
+  };
+
+  /** Newly opened side, before its grow animation starts: kept invisible (it fades in while growing). */
+  const hiddenNew = (side: 'first' | 'second') =>
+    freshSide.current === side && !animating && !closingSide && ratio === (side === 'second' ? 1 : 0);
+
+  /** The closing pane fades only at the very end, so it visibly shrinks rather than vanishing first. */
+  const sideTransition = (side: 'first' | 'second'): string => {
+    const size = `${sizeProp} ${SPLIT_ANIMATION_MS}ms ${SPLIT_EASING}`;
+    if (side === closingSide) return `${size}, opacity 150ms ease ${SPLIT_ANIMATION_MS - 150}ms`;
+    return `${size}, opacity ${SPLIT_ANIMATION_MS}ms ease-out`;
+  };
 
   const handleMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -476,8 +555,17 @@ const SplitView: React.FC<SplitPaneViewProps & { node: Extract<LayoutNode, { typ
         overflow: 'hidden',
       }}
     >
-      <div style={{ [isHorizontal ? 'width' : 'height']: `${ratio * 100}%`, overflow: 'hidden', opacity: closingSide === 'first' ? 0 : 1, transition: animating ? `${isHorizontal ? 'width' : 'height'} ${SPLIT_ANIMATION_MS}ms ${SPLIT_EASING}, opacity ${SPLIT_ANIMATION_MS}ms ease-out` : undefined }}>
-        <SplitPaneView {...props} node={node.first} />
+      <div
+        style={{
+          [isHorizontal ? 'width' : 'height']: `${ratio * 100}%`,
+          ...outerBox('first'),
+          opacity: (closingSide === 'first' && animating) || hiddenNew('first') ? 0 : 1,
+          transition: animating ? sideTransition('first') : undefined,
+        }}
+      >
+        <div style={innerBox('first')}>
+          <SplitPaneView {...props} node={node.first} />
+        </div>
       </div>
 
       {/* Draggable Divider */}
@@ -497,12 +585,14 @@ const SplitView: React.FC<SplitPaneViewProps & { node: Extract<LayoutNode, { typ
       <div
         style={{
           [isHorizontal ? 'width' : 'height']: `${(1 - ratio) * 100}%`,
-          overflow: 'hidden',
-          opacity: closingSide === 'second' || (isFresh.current && !animating && ratio === 1 && !closingSide) ? 0 : 1,
-          transition: animating ? `${isHorizontal ? 'width' : 'height'} ${SPLIT_ANIMATION_MS}ms ${SPLIT_EASING}, opacity ${SPLIT_ANIMATION_MS}ms ease-out` : undefined,
+          ...outerBox('second'),
+          opacity: (closingSide === 'second' && animating) || hiddenNew('second') ? 0 : 1,
+          transition: animating ? sideTransition('second') : undefined,
         }}
       >
-        <SplitPaneView {...props} node={node.second} />
+        <div style={innerBox('second')}>
+          <SplitPaneView {...props} node={node.second} />
+        </div>
       </div>
     </div>
   );

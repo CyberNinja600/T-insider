@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Snippet, SnippetPackage, WordHighlight, HighlightPackage } from '../../types/models';
 import { Codicon } from '../common/Codicon';
 import { isDefaultHighlight } from '../../utils/defaults';
 import { useContextMenu } from '../common/ContextMenu';
 import { Collapse } from '../common/Collapse';
+import { beginSplitAnimation } from '../../utils/splitAnimation';
+
+/** Show / hide duration of the sidebar (keep in sync with `.sidebar-shell` in global.css). */
+const SIDEBAR_ANIMATION_MS = 180;
 
 interface TerminalSidebarProps {
   isVisible: boolean;
@@ -54,6 +58,33 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
   const [collapsedSnippetGroups, setCollapsedSnippetGroups] = useState<Set<string>>(new Set());
   const ctx = useContextMenu();
 
+  // While the sidebar width animates, the terminal area changes size every frame. Register it as a layout
+  // animation so terminals skip per-frame refits (and PTY resizes) and refit once when it is over.
+  const isFirstRender = useRef(true);
+  const endAnimationRef = useRef<(() => void) | null>(null);
+  const animationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    // A toggle during a running animation extends it instead of refitting mid-way
+    if (!endAnimationRef.current) endAnimationRef.current = beginSplitAnimation();
+    if (animationTimerRef.current) clearTimeout(animationTimerRef.current);
+    animationTimerRef.current = setTimeout(() => {
+      animationTimerRef.current = null;
+      endAnimationRef.current?.();
+      endAnimationRef.current = null;
+    }, SIDEBAR_ANIMATION_MS + 40);
+  }, [isVisible]);
+  useEffect(
+    () => () => {
+      if (animationTimerRef.current) clearTimeout(animationTimerRef.current);
+      endAnimationRef.current?.();
+    },
+    []
+  );
+
   const activeIds = activeHighlightIds || new Set<string>();
   const caseIds = caseInsensitiveIds || new Set<string>();
   const onToggleHighlights = (ids: string[], on: boolean) => onToggleHighlightsProp?.(ids, on);
@@ -93,18 +124,7 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
 
   // Always mounted so hiding / showing can animate: the wrapper animates its width, the sidebar keeps its full width
   return (
-    <div
-      aria-hidden={!isVisible}
-      style={{
-        width: isVisible ? 'var(--sidebar-width)' : 0,
-        height: '100%',
-        flexShrink: 0,
-        overflow: 'hidden',
-        opacity: isVisible ? 1 : 0,
-        pointerEvents: isVisible ? undefined : 'none',
-        transition: 'width 0.2s ease, opacity 0.2s ease',
-      }}
-    >
+    <div aria-hidden={!isVisible} className={`sidebar-shell${isVisible ? ' open' : ''}`}>
     <div className="sidebar" style={{ width: 'var(--sidebar-width)', boxSizing: 'border-box' }}>
       {/* Top Segmented Tab Navigation */}
       <div style={{ display: 'flex', gap: 5 }}>
@@ -124,7 +144,7 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
 
       {/* Snippets Tab */}
       {activeTab === 'snippets' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1, overflow: 'hidden' }}>
+        <div key="snippets" className="sidebar-section-enter" style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1, overflow: 'hidden' }}>
           <input
             type="text"
             placeholder="Search snippets or packages..."
@@ -314,7 +334,7 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
 
       {/* Highlights Tab */}
       {activeTab === 'highlights' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1, overflow: 'hidden' }}>
+        <div key="highlights" className="sidebar-section-enter" style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1, overflow: 'hidden' }}>
           <input
             type="text"
             placeholder="Search highlights or packages..."

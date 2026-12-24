@@ -8,6 +8,7 @@ import {
   DropPosition,
   PaneSlotContext,
   freshSplits,
+  freshPaneIds,
   SPLIT_ANIMATION_MS,
 } from './SplitPaneView';
 import { XtermView } from './XtermView';
@@ -50,6 +51,8 @@ interface TerminalWorkspaceProps {
  */
 /** Duration of the tab collapse animation when a tab is closed. */
 const TAB_CLOSE_MS = 170;
+/** Tabs sliding aside while a tab is dragged over the tab bar. */
+const TAB_REORDER_MS = 180;
 
 const PaneTerminal: React.FC<{
   pane: TerminalPaneItem;
@@ -129,7 +132,14 @@ export const TerminalWorkspace: React.FC<TerminalWorkspaceProps> = ({
 
   // Tab drag & drop state
   const [dragTabId, setDragTabId] = useState<string | null>(null);
-  const [dropIndicator, setDropIndicator] = useState<{ index: number; side: 'before' | 'after' } | null>(null);
+  /** Final index the dragged tab would get if dropped now (live reorder preview), null = not over the tab bar. */
+  const [dropIndex, setDropIndex] = useState<number | null>(null);
+  /** Tab slot left edges (tab-bar content coordinates, untransformed), measured when a drag starts. */
+  const slotLefts = useRef<number[]>([]);
+  const slotWidth = useRef(0);
+  const tabEls = useRef(new Map<string, HTMLDivElement>());
+  /** One frame without transform transitions right after a drop, so tabs don't slide from their old slot. */
+  const [settling, setSettling] = useState(false);
   const tabBarRef = useRef<HTMLDivElement>(null);
   const [tabBarWidth, setTabBarWidth] = useState(0);
   // Tabs being closed: they collapse with a short animation before they are really removed
@@ -346,35 +356,84 @@ export const TerminalWorkspace: React.FC<TerminalWorkspaceProps> = ({
 
   const clearDrag = () => {
     setDragTabId(null);
-    setDropIndicator(null);
+    setDropIndex(null);
   };
 
-  const handleTabDragOver = (e: React.DragEvent<HTMLDivElement>, index: number) => {
+  /** Pointer x in tab-bar content coordinates (accounts for horizontal scrolling). */
+  const barContentX = (clientX: number) => {
+    const bar = tabBarRef.current;
+    if (!bar) return 0;
+    return clientX - bar.getBoundingClientRect().left + bar.scrollLeft;
+  };
+
+  const measureSlots = () => {
+    const bar = tabBarRef.current;
+    if (!bar) return;
+    const barLeft = bar.getBoundingClientRect().left - bar.scrollLeft;
+    slotLefts.current = tabs.map((t) => {
+      const el = tabEls.current.get(t.id);
+      return el ? el.getBoundingClientRect().left - barLeft : 0;
+    });
+    const first = tabs.length ? tabEls.current.get(tabs[0].id) : undefined;
+    slotWidth.current = first ? first.getBoundingClientRect().width : 0;
+  };
+
+  /** The tab bar decides the drop slot from the pointer: nearest slot center wins. */
+  const handleTabBarDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     if (!dragTabId) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
-    const rect = e.currentTarget.getBoundingClientRect();
-    const side = e.clientX < rect.left + rect.width / 2 ? 'before' : 'after';
-    setDropIndicator((prev) => (prev && prev.index === index && prev.side === side ? prev : { index, side }));
+    const lefts = slotLefts.current;
+    if (lefts.length === 0) return;
+    const x = barContentX(e.clientX);
+    const half = slotWidth.current / 2;
+    let best = 0;
+    for (let k = 1; k < lefts.length; k++) {
+      if (Math.abs(x - (lefts[k] + half)) < Math.abs(x - (lefts[best] + half))) best = k;
+    }
+    setDropIndex((prev) => (prev === best ? prev : best));
+  };
+
+  const handleTabBarDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    // Leaving the tab bar (e.g. towards a pane drop zone): tabs slide back to their places
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropIndex(null);
   };
 
   const handleTabDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!dragTabId || !dropIndicator) return clearDrag();
+    if (!dragTabId || dropIndex === null) return clearDrag();
 
     const fromIndex = tabs.findIndex((t) => t.id === dragTabId);
-    let toIndex = dropIndicator.index + (dropIndicator.side === 'after' ? 1 : 0);
-    if (fromIndex !== -1) {
-      if (fromIndex < toIndex) toIndex -= 1;
-      if (fromIndex !== toIndex) {
-        const reordered = [...tabs];
-        const [moved] = reordered.splice(fromIndex, 1);
-        reordered.splice(toIndex, 0, moved);
-        onUpdateTabs(reordered);
-      }
+    if (fromIndex !== -1 && fromIndex !== dropIndex) {
+      const reordered = [...tabs];
+      const [moved] = reordered.splice(fromIndex, 1);
+      reordered.splice(dropIndex, 0, moved);
+      // The preview already shows the new order: commit it without sliding tabs from their old slots
+      setSettling(true);
+      onUpdateTabs(reordered);
     }
     clearDrag();
+  };
+
+  useEffect(() => {
+    if (!settling) return;
+    const id = requestAnimationFrame(() => setSettling(false));
+    return () => cancelAnimationFrame(id);
+  }, [settling]);
+
+  /** Live preview offset of a tab while dragging: where it moves to if the drag is dropped now. */
+  const previewOffset = (index: number): number => {
+    if (!dragTabId || dropIndex === null) return 0;
+    const from = tabs.findIndex((t) => t.id === dragTabId);
+    if (from === -1 || from === dropIndex) return 0;
+    let target = index;
+    if (index === from) target = dropIndex;
+    else if (from < dropIndex && index > from && index <= dropIndex) target = index - 1;
+    else if (dropIndex < from && index >= dropIndex && index < from) target = index + 1;
+    const lefts = slotLefts.current;
+    if (lefts[target] === undefined || lefts[index] === undefined) return 0;
+    return lefts[target] - lefts[index];
   };
 
   /** Drop a dragged tab onto an edge of a pane: split that pane and adopt the tab's terminals. */
@@ -393,6 +452,7 @@ export const TerminalWorkspace: React.FC<TerminalWorkspaceProps> = ({
     if (position === 'center' || targetPane?.type === 'empty') {
       if (targetPane?.type !== 'empty') return;
       const adoptedRoot = replaceLeaf(currentTab.root, targetPaneId, () => dragged.root);
+      forEachPaneId(dragged.root, (id) => freshPaneIds.add(id)); // adopted panes fade in where they land
       onUpdateTabs(
         tabs
           .filter((t) => t.id !== dragged.id)
@@ -406,13 +466,18 @@ export const TerminalWorkspace: React.FC<TerminalWorkspaceProps> = ({
     const direction: SplitDirection = position === 'left' || position === 'right' ? 'horizontal' : 'vertical';
     const draggedFirst = position === 'left' || position === 'top';
 
-    const newRoot = replaceLeaf(currentTab.root, targetPaneId, (leaf) => ({
-      type: 'split',
-      direction,
-      ratio: 0.5,
-      first: draggedFirst ? dragged.root : leaf,
-      second: draggedFirst ? leaf : dragged.root,
-    }));
+    const newRoot = replaceLeaf(currentTab.root, targetPaneId, (leaf) => {
+      const created: LayoutNode = {
+        type: 'split',
+        direction,
+        ratio: 0.5,
+        first: draggedFirst ? dragged.root : leaf,
+        second: draggedFirst ? leaf : dragged.root,
+      };
+      // Animate the drop: the dropped tab grows in from the edge it was dropped on
+      freshSplits.set(created, draggedFirst ? 'first' : 'second');
+      return created;
+    });
 
     const adoptedActivePane = findPane(dragged.root, dragged.activePaneId)
       ? dragged.activePaneId
@@ -512,9 +577,8 @@ export const TerminalWorkspace: React.FC<TerminalWorkspaceProps> = ({
       {/* Workspace tab bar */}
       <div
         ref={tabBarRef}
-        onDragOver={(e) => {
-          if (dragTabId) e.preventDefault();
-        }}
+        onDragOver={handleTabBarDragOver}
+        onDragLeave={handleTabBarDragLeave}
         onDrop={handleTabDrop}
         style={{
           height: 28,
@@ -532,19 +596,22 @@ export const TerminalWorkspace: React.FC<TerminalWorkspaceProps> = ({
           const isActive = tab.id === activeTabId;
           const isDragged = tab.id === dragTabId;
           const isClosing = closingTabs.has(tab.id) || freshTabIds.includes(tab.id);
-          const indicator = dropIndicator && dropIndicator.index === index && !isDragged ? dropIndicator.side : null;
+          const offset = previewOffset(index);
           return (
             <div
               key={tab.id}
+              ref={(el) => {
+                if (el) tabEls.current.set(tab.id, el);
+                else tabEls.current.delete(tab.id);
+              }}
               draggable
               onDragStart={(e) => {
                 e.dataTransfer.effectAllowed = 'move';
                 e.dataTransfer.setData('text/plain', tab.id);
+                measureSlots();
                 setDragTabId(tab.id);
               }}
               onDragEnd={clearDrag}
-              onDragOver={(e) => handleTabDragOver(e, index)}
-              onDrop={handleTabDrop}
               onClick={() => {
                 onSelectTab(tab.id);
                 onSetActivePaneId(tab.activePaneId);
@@ -567,14 +634,16 @@ export const TerminalWorkspace: React.FC<TerminalWorkspaceProps> = ({
                 borderRadius: '4px 4px 4px 4px',
                 backgroundColor: isActive ? 'var(--tab-active-bg, #090F22)' : 'var(--tab-inactive-bg, transparent)',
                 borderTop: isActive ? '2px solid var(--tab-active-border, #00adb5)' : '2px solid transparent',
-                borderLeft: indicator === 'before' ? '2px solid var(--tab-active-border, #00adb5)' : undefined,
-                borderRight: indicator === 'after' ? '2px solid var(--tab-active-border, #00adb5)' : undefined,
+                // Live reorder preview: tabs slide aside to open the drop slot, the dragged one moves into it
+                transform: offset ? `translateX(${offset}px)` : undefined,
+                position: 'relative',
+                zIndex: isDragged ? 1 : undefined,
                 color: isActive ? 'var(--tab-active-fg, #00adb5)' : 'var(--tab-inactive-fg, #94a3b8)',
                 fontSize: 11,
                 cursor: 'default',
                 whiteSpace: 'nowrap',
                 opacity: isClosing ? 0 : isDragged ? 0.4 : 1,
-                transition: `background-color 0.12s ease, width ${TAB_CLOSE_MS}ms ease, min-width ${TAB_CLOSE_MS}ms ease, max-width ${TAB_CLOSE_MS}ms ease, padding ${TAB_CLOSE_MS}ms ease, margin ${TAB_CLOSE_MS}ms ease, opacity ${TAB_CLOSE_MS}ms ease`,
+                transition: `${settling ? '' : `transform ${TAB_REORDER_MS}ms cubic-bezier(0.2, 0, 0, 1), `}background-color 0.12s ease, width ${TAB_CLOSE_MS}ms ease, min-width ${TAB_CLOSE_MS}ms ease, max-width ${TAB_CLOSE_MS}ms ease, padding ${TAB_CLOSE_MS}ms ease, margin ${TAB_CLOSE_MS}ms ease, opacity ${TAB_CLOSE_MS}ms ease`,
               }}
               onMouseEnter={(e) => {
                 if (!isActive) e.currentTarget.style.backgroundColor = 'var(--tab-hover-bg, #161B30)';
@@ -694,9 +763,17 @@ function splitInTree(
       first: leaf,
       second: { type: 'leaf', pane: newPane },
     };
-    freshSplits.add(created); // animate this split open once
+    freshSplits.set(created, 'second'); // animate this split open once (the new pane is the second side)
     return created;
   });
+}
+
+function forEachPaneId(node: LayoutNode, fn: (id: string) => void): void {
+  if (node.type === 'leaf') fn(node.pane.id);
+  else {
+    forEachPaneId(node.first, fn);
+    forEachPaneId(node.second, fn);
+  }
 }
 
 function removeFromTree(node: LayoutNode, targetId: string): LayoutNode | null {

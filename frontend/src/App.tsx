@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { TitleBar } from './components/layout/TitleBar';
 import { TopToolbar, AppMode } from './components/layout/TopToolbar';
 import { SlimNavRail, DashboardTab } from './components/layout/SlimNavRail';
@@ -31,6 +31,28 @@ export const App: React.FC = () => {
   const [mode, setMode] = useState<AppMode>('DASHBOARD');
   const [dashboardTab, setDashboardTab] = useState<DashboardTab>('connections');
   const [isSidebarVisible, setIsSidebarVisible] = useState(true);
+
+  // Dashboard <-> Terminal switch: the incoming view fades in and slides slightly from the side it
+  // "comes from" (terminal from the right, dashboard from the left). Uses the Web Animations API on the
+  // workspace container so nothing remounts and terminal sizes are untouched (transform/opacity only).
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const prevModeRef = useRef<AppMode>(mode);
+  useEffect(() => {
+    if (prevModeRef.current === mode) return;
+    prevModeRef.current = mode;
+    const el = workspaceRef.current;
+    if (!el || typeof el.animate !== 'function') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const dx = mode === 'TERMINAL' ? 14 : -14;
+    const anim = el.animate(
+      [
+        { opacity: 0, transform: `translateX(${dx}px)` },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+    );
+    return () => anim.cancel();
+  }, [mode]);
 
   // Zoom Level (100% default, min 50%, max 250%)
   const [zoomLevel, setZoomLevel] = useState<number>(100);
@@ -476,7 +498,7 @@ export const App: React.FC = () => {
       />
 
       {/* 3. Main Center Workspace: Dashboard Mode vs Terminal Mode */}
-      <div style={{ flex: 1, display: 'flex', position: 'relative', overflow: 'hidden' }}>
+      <div ref={workspaceRef} style={{ flex: 1, display: 'flex', position: 'relative', overflow: 'hidden' }}>
         {mode === 'DASHBOARD' ? (
           <>
             {/* Left: 120px Slim Navigation Rail */}
