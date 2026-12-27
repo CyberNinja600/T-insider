@@ -34,7 +34,7 @@ const SettingsModalBase: React.FC<SettingsModalProps> = ({
   return (
     <ModalOverlay>
       {/* Wide / tall enough for the theme dropdown (with colour previews) to open inside the modal */}
-      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ width: 600, minHeight: 460, display: 'flex', flexDirection: 'column' }}>
+      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ width: 500, minHeight: 380, display: 'flex', flexDirection: 'column' }}>
         <div className="modal-header">
           <span style={{ fontSize: 13, fontWeight: 'bold', color: 'var(--text-title)' }}>
             Settings
@@ -56,7 +56,7 @@ const SettingsModalBase: React.FC<SettingsModalProps> = ({
               <SearchableSelect
                 className="theme-dropdown"
                 popupWidth="trigger"
-                maxRows={7}
+                maxRows={5}
                 items={themes.map((th) => ({ value: th.name, label: th.name, adornment: <ThemePreview theme={th} /> }))}
                 value={currentTheme.name}
                 onChange={(selectedName) => {
