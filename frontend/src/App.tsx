@@ -16,6 +16,7 @@ import { TerminalSocket } from './api/terminalSocket';
 import { focusTerminal } from './components/terminal/XtermView';
 import { applyTheme } from './utils/themeApplicator';
 import { isDefaultHighlight, isDefaultPackage } from './utils/defaults';
+import { copyName } from './utils/copyName';
 import {
   HostProfile,
   Snippet,
@@ -369,6 +370,15 @@ export const App: React.FC = () => {
     });
   };
 
+  /** Context menu "Make a Copy": same code and package, title "<title> (copy)". */
+  const handleCopySnippet = async (s: Snippet) => {
+    const title = copyName(
+      s.title || s.name || 'Untitled Snippet',
+      snippets.map((x) => x.title || x.name || '')
+    );
+    await handleSaveSnippet({ id: '', title, code: s.code || s.command || '', packageId: s.packageId });
+  };
+
   const handleDeleteSnippet = async (id: string) => {
     const target = snippets.find((s) => s.id === id);
     requestConfirm('Delete Snippet', `Delete snippet "${target?.title || target?.name || 'this snippet'}"? This cannot be undone.`, async () => {
@@ -432,6 +442,21 @@ export const App: React.FC = () => {
     setHighlights((prev) => {
       const filtered = prev.filter((h) => h.id !== saved.id);
       return [...filtered, saved];
+    });
+  };
+
+  /**
+   * Context menu "Make a Copy": same pattern / colour / options, name "<name> (copy)". Copies of the built-in
+   * highlights become standalone (user highlights can't live in the Default package) and are editable.
+   */
+  const handleCopyHighlight = async (h: WordHighlight) => {
+    const displayName = (x: WordHighlight) => (x.name && x.name.trim() !== '' ? x.name : x.word);
+    const name = copyName(displayName(h), highlights.map(displayName));
+    await handleSaveHighlight({
+      ...h,
+      id: '',
+      name,
+      packageId: isDefaultHighlight(h.id) ? '' : h.packageId,
     });
   };
 
@@ -555,6 +580,7 @@ export const App: React.FC = () => {
                   setIsSnippetModalOpen(true);
                 }}
                 onDeleteSnippet={handleDeleteSnippet}
+                onCopySnippet={handleCopySnippet}
                 onAddPackage={() => {
                   setPackageModalType('snippet');
                   setIsPackageModalOpen(true);
@@ -571,6 +597,7 @@ export const App: React.FC = () => {
                   setIsHighlightModalOpen(true);
                 }}
                 onDeleteHighlight={handleDeleteHighlight}
+                onCopyHighlight={handleCopyHighlight}
                 onAddHighlightPackage={() => {
                   setPackageModalType('highlight');
                   setIsPackageModalOpen(true);
@@ -611,6 +638,8 @@ export const App: React.FC = () => {
                 setIsHighlightModalOpen(true);
               }}
               onDeleteHighlight={handleDeleteHighlight}
+              onCopySnippet={handleCopySnippet}
+              onCopyHighlight={handleCopyHighlight}
               activePaneId={activePaneId}
               activeHighlightIds={paneHighlights[activePaneId]}
               caseInsensitiveIds={paneCase[activePaneId] ?? new Set(highlights.filter((h) => h.caseInsensitive).map((h) => h.id))}

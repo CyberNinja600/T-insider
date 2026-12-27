@@ -11,6 +11,7 @@ interface SnippetsViewProps {
   onAddSnippet: () => void;
   onEditSnippet: (snippet: Snippet) => void;
   onDeleteSnippet: (id: string) => void;
+  onCopySnippet: (snippet: Snippet) => void;
   onAddPackage: () => void;
   onDeletePackage: (id: string) => void;
   onRenamePackage: (id: string, name: string) => void;
@@ -22,6 +23,7 @@ export const SnippetsView: React.FC<SnippetsViewProps> = ({
   onAddSnippet,
   onEditSnippet,
   onDeleteSnippet,
+  onCopySnippet,
   onAddPackage,
   onDeletePackage,
   onRenamePackage,
@@ -111,6 +113,7 @@ export const SnippetsView: React.FC<SnippetsViewProps> = ({
                   e,
                   [
                     { label: 'Edit', icon: 'edit', onClick: () => onEditSnippet(s) },
+                    { label: 'Make a Copy', icon: 'copy', onClick: () => onCopySnippet(s) },
                     { label: 'Delete', icon: 'trash', onClick: () => onDeleteSnippet(s.id) },
                   ],
                   () => setSelectedSnippetId(null)
@@ -174,6 +177,7 @@ export const SnippetsView: React.FC<SnippetsViewProps> = ({
                   e,
                   [
                     { label: 'Edit', icon: 'edit', onClick: () => onEditSnippet(s) },
+                    { label: 'Make a Copy', icon: 'copy', onClick: () => onCopySnippet(s) },
                     { label: 'Delete', icon: 'trash', onClick: () => onDeleteSnippet(s.id) },
                   ],
                   () => setSelectedSnippetId(null)

@@ -32,6 +32,7 @@ interface DashboardContainerProps {
   onAddSnippet: () => void;
   onEditSnippet: (snippet: Snippet) => void;
   onDeleteSnippet: (id: string) => void;
+  onCopySnippet: (snippet: Snippet) => void;
   onAddPackage: () => void;
   onDeletePackage: (id: string) => void;
   onRenamePackage: (id: string, name: string) => void;
@@ -41,6 +42,7 @@ interface DashboardContainerProps {
   onAddHighlight: () => void;
   onEditHighlight: (h: WordHighlight) => void;
   onDeleteHighlight: (id: string) => void;
+  onCopyHighlight: (h: WordHighlight) => void;
   onAddHighlightPackage: () => void;
   onDeleteHighlightPackage: (id: string) => void;
   onRenameHighlightPackage: (id: string, name: string) => void;
@@ -65,6 +67,7 @@ export const DashboardContainer: React.FC<DashboardContainerProps> = ({
   onAddSnippet,
   onEditSnippet,
   onDeleteSnippet,
+  onCopySnippet,
   onAddPackage,
   onDeletePackage,
   onRenamePackage,
@@ -72,6 +75,7 @@ export const DashboardContainer: React.FC<DashboardContainerProps> = ({
   onAddHighlight,
   onEditHighlight,
   onDeleteHighlight,
+  onCopyHighlight,
   onAddHighlightPackage,
   onDeleteHighlightPackage,
   onRenameHighlightPackage,
@@ -98,6 +102,7 @@ export const DashboardContainer: React.FC<DashboardContainerProps> = ({
           onAddSnippet={onAddSnippet}
           onEditSnippet={onEditSnippet}
           onDeleteSnippet={onDeleteSnippet}
+          onCopySnippet={onCopySnippet}
           onAddPackage={onAddPackage}
           onDeletePackage={onDeletePackage}
           onRenamePackage={onRenamePackage}
@@ -117,6 +122,7 @@ export const DashboardContainer: React.FC<DashboardContainerProps> = ({
           onAddHighlight={onAddHighlight}
           onEditHighlight={onEditHighlight}
           onDeleteHighlight={onDeleteHighlight}
+          onCopyHighlight={onCopyHighlight}
           onAddPackage={onAddHighlightPackage}
           onDeletePackage={onDeleteHighlightPackage}
           onRenamePackage={onRenameHighlightPackage}

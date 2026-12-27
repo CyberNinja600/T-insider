@@ -12,6 +12,7 @@ interface HighlightsViewProps {
   onAddHighlight: () => void;
   onEditHighlight: (h: WordHighlight) => void;
   onDeleteHighlight: (id: string) => void;
+  onCopyHighlight: (h: WordHighlight) => void;
   onAddPackage: () => void;
   onDeletePackage: (id: string) => void;
   onRenamePackage: (id: string, name: string) => void;
@@ -23,6 +24,7 @@ export const HighlightsView: React.FC<HighlightsViewProps> = ({
   onAddHighlight,
   onEditHighlight,
   onDeleteHighlight,
+  onCopyHighlight,
   onAddPackage,
   onDeletePackage,
   onRenamePackage,
@@ -115,6 +117,7 @@ export const HighlightsView: React.FC<HighlightsViewProps> = ({
                   e,
                   [
                     { label: 'Edit', icon: 'edit', disabled: isDefaultHighlight(h.id), onClick: () => onEditHighlight(h) },
+                    { label: 'Make a Copy', icon: 'copy', onClick: () => onCopyHighlight(h) },
                     { label: 'Delete', icon: 'trash', disabled: isDefaultHighlight(h.id), onClick: () => onDeleteHighlight(h.id) },
                   ],
                   () => setSelectedHighlightId(null)
@@ -190,6 +193,7 @@ export const HighlightsView: React.FC<HighlightsViewProps> = ({
                   e,
                   [
                     { label: 'Edit', icon: 'edit', disabled: isDefaultHighlight(h.id), onClick: () => onEditHighlight(h) },
+                    { label: 'Make a Copy', icon: 'copy', onClick: () => onCopyHighlight(h) },
                     { label: 'Delete', icon: 'trash', disabled: isDefaultHighlight(h.id), onClick: () => onDeleteHighlight(h.id) },
                   ],
                   () => setSelectedHighlightId(null)

@@ -32,6 +32,7 @@ export const CODI_MAP = {
   caseSensitive: '\uEAB1',
   reset: '\uEAE2',
   editAlt: '\uEC68',
+  copy: '\uEBCC',
 };
 
 export type CodiconName = keyof typeof CODI_MAP;

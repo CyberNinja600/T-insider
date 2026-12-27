@@ -19,8 +19,10 @@ interface TerminalSidebarProps {
   onPasteSnippet: (code: string) => void;
   onAddSnippet: () => void;
   onEditSnippet: (snippet: Snippet) => void;
+  onCopySnippet?: (snippet: Snippet) => void;
   onEditHighlight?: (highlight: WordHighlight) => void;
   onDeleteHighlight?: (id: string) => void;
+  onCopyHighlight?: (highlight: WordHighlight) => void;
   /** Per-terminal highlight state of the active terminal pane. */
   activePaneId?: string;
   activeHighlightIds?: Set<string>;
@@ -39,8 +41,10 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
   onPasteSnippet,
   onAddSnippet,
   onEditSnippet,
+  onCopySnippet,
   onEditHighlight,
   onDeleteHighlight,
+  onCopyHighlight,
   activePaneId,
   activeHighlightIds,
   caseInsensitiveIds,
@@ -204,7 +208,10 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
                           className="snippet-card"
                           style={{ width: '100%', position: 'relative' }}
                           onDoubleClick={() => onEditSnippet(s)}
-                          onContextMenu={(e) => ctx.open(e, [{ label: 'Edit', icon: 'editAlt', onClick: () => onEditSnippet(s) }])}
+                          onContextMenu={(e) => ctx.open(e, [
+                              { label: 'Edit', icon: 'editAlt', onClick: () => onEditSnippet(s) },
+                              { label: 'Make a Copy', icon: 'copy', onClick: () => onCopySnippet?.(s) },
+                            ])}
                         >
                           <div className="snippet-badge"><Codicon name="file" size={14} /></div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -289,7 +296,10 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
                           className="snippet-card"
                           style={{ width: '100%', position: 'relative' }}
                           onDoubleClick={() => onEditSnippet(s)}
-                          onContextMenu={(e) => ctx.open(e, [{ label: 'Edit', icon: 'editAlt', onClick: () => onEditSnippet(s) }])}
+                          onContextMenu={(e) => ctx.open(e, [
+                              { label: 'Edit', icon: 'editAlt', onClick: () => onEditSnippet(s) },
+                              { label: 'Make a Copy', icon: 'copy', onClick: () => onCopySnippet?.(s) },
+                            ])}
                         >
                           <div className="snippet-badge"><Codicon name="file" size={14} /></div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -393,6 +403,7 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
                               onContextMenu={(e) =>
                                 ctx.open(e, [
                                   { label: 'Edit', icon: 'edit', disabled: isDefaultHighlight(h.id), onClick: () => onEditHighlight?.(h) },
+                                  { label: 'Make a Copy', icon: 'copy', onClick: () => onCopyHighlight?.(h) },
                                   { label: 'Delete', icon: 'trash', disabled: isDefaultHighlight(h.id), onClick: () => onDeleteHighlight?.(h.id) },
                                 ])
                               }
