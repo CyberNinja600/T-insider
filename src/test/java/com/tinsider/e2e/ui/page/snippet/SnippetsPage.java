@@ -17,7 +17,6 @@ import io.qameta.allure.Step;
  */
 public class SnippetsPage extends DashboardPage {
 
-    private static final String DELETE_PACKAGE_MODAL_TITLE = "Delete Package";
     private static final String DELETE_SNIPPET_MODAL_TITLE = "Delete Snippet";
 
     public Locator getSnippetCards() {
@@ -51,9 +50,23 @@ public class SnippetsPage extends DashboardPage {
                                                         .setHasText(exactText(snippetName)))));
     }
 
+    public Locator getDeletePackageButton(String packageName) {
+        return getPackageSection(packageName).getByTitle("Delete Package");
+    }
+
+    /** A plain click on the hold-to-confirm button: must NOT delete, only shows the "Hold to delete" hint. */
     @Step("Click on 'Delete Package' button of package: {packageName}")
     public void clickOnDeletePackage(String packageName) {
-        getPackageSection(packageName).getByTitle("Delete Package").click();
+        getDeletePackageButton(packageName).click();
+    }
+
+    @Step("Press and hold 'Delete Package' button of package: {packageName}")
+    public void holdToDeletePackage(String packageName) {
+        pressAndHold(getDeletePackageButton(packageName));
+    }
+
+    public Locator getDeletePackageHint(String packageName) {
+        return getPackageSection(packageName).locator(".hold-confirm-hint");
     }
 
     @Step("Click on 'Delete' from snippet context menu: {snippetName}")
@@ -62,17 +75,8 @@ public class SnippetsPage extends DashboardPage {
         contextMenuComponent.clickOnItem("Delete");
     }
 
-    public Locator getDeletePackageModal() {
-        return modalComponent.getModal(DELETE_PACKAGE_MODAL_TITLE);
-    }
-
     public Locator getDeleteSnippetModal() {
         return modalComponent.getModal(DELETE_SNIPPET_MODAL_TITLE);
-    }
-
-    @Step("Confirm package deletion")
-    public void confirmDeletePackage() {
-        buttonComponent.clickOnDelete(getDeletePackageModal());
     }
 
     @Step("Confirm snippet deletion")

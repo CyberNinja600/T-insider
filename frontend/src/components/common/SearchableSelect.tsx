@@ -7,6 +7,11 @@ export interface SelectItem {
   label: string;
   /** Extra text matched by the search box (e.g. host ip / username). */
   searchText?: string;
+  /**
+   * Visual extra shown beside the label (option rows and the trigger), e.g. a theme colour preview.
+   * Must not contain text nodes: tests and the label match on the option text.
+   */
+  adornment?: React.ReactNode;
 }
 
 interface SearchableSelectProps {
@@ -14,10 +19,21 @@ interface SearchableSelectProps {
   value: string;
   onChange: (value: string) => void;
   className?: string;
+  /** Popup width: 'auto' (default) = at least 300px, 'trigger' = exactly the trigger's width (stays inside e.g. a modal). */
+  popupWidth?: 'auto' | 'trigger';
+  /** Max visible rows before the list scrolls (default 10). */
+  maxRows?: number;
 }
 
 /** Dropdown with a search box: trigger + filtered list popup. */
-export const SearchableSelect: React.FC<SearchableSelectProps> = ({ items, value, onChange, className = '' }) => {
+export const SearchableSelect: React.FC<SearchableSelectProps> = ({
+  items,
+  value,
+  onChange,
+  className = '',
+  popupWidth = 'auto',
+  maxRows = 10,
+}) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlight, setHighlight] = useState(0);
@@ -44,7 +60,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({ items, value
     if (!rect) return;
     setQuery('');
     setFit({});
-    setPos({ left: rect.left, top: rect.bottom + 2, minWidth: Math.max(300, rect.width) });
+    setPos({ left: rect.left, top: rect.bottom + 2, minWidth: popupWidth === 'trigger' ? rect.width : Math.max(300, rect.width) });
     const idx = items.findIndex((i) => i.value === value);
     setHighlight(idx >= 0 ? idx : 0);
     setOpen(true);
@@ -115,7 +131,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({ items, value
     }
   };
 
-  const rows = Math.max(1, Math.min(items.length || 10, 10));
+  const rows = Math.max(1, Math.min(items.length || maxRows, maxRows));
   const listMaxHeight = rows * 32 + 10;
 
   return (
@@ -135,6 +151,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({ items, value
         }}
       >
         <div className="combo-label">{selected ? selected.label : ''}</div>
+        {selected?.adornment && <div className="combo-adornment">{selected.adornment}</div>}
         <div className="combo-arrow">
           <Codicon name="chevronDown" size={11} color="inherit" />
         </div>
@@ -172,12 +189,19 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({ items, value
                 filtered.map((it, i) => (
                   <div
                     key={it.value}
-                    className={`th-sp-option${i === highlight ? ' selected' : ''}`}
+                    className={`th-sp-option${i === highlight ? ' selected' : ''}${it.adornment ? ' has-adornment' : ''}`}
                     title={it.label}
                     onMouseEnter={() => setHighlight(i)}
                     onClick={() => choose(it)}
                   >
-                    {it.label}
+                    {it.adornment ? (
+                      <>
+                        <span className="th-sp-option-label">{it.label}</span>
+                        {it.adornment}
+                      </>
+                    ) : (
+                      it.label
+                    )}
                   </div>
                 ))
               )}

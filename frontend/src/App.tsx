@@ -388,24 +388,42 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleDeleteSnippetPackage = async (id: string) => {
+  // Rename (double-click on the package name): update right away, roll back if saving fails
+  const handleRenameSnippetPackage = async (id: string, name: string) => {
     const target = packages.find((p) => p.id === id);
-    requestConfirm('Delete Package', `Delete snippet package "${target?.name ?? 'this package'}"? Its snippets will become standalone.`, async () => {
-      await api.deletePackage(id);
-      setPackages((prev) => prev.filter((p) => p.id !== id));
-      setSnippets((prev) =>
-        prev.map((s) => (s.packageId === id ? { ...s, packageId: undefined } : s))
-      );
-    });
+    if (!target) return;
+    setPackages((prev) => prev.map((p) => (p.id === id ? { ...p, name } : p)));
+    try {
+      await api.savePackage({ ...target, name });
+    } catch {
+      setPackages((prev) => prev.map((p) => (p.id === id ? { ...p, name: target.name } : p)));
+    }
+  };
+
+  const handleRenameHighlightPackage = async (id: string, name: string) => {
+    const target = highlightPackages.find((p) => p.id === id);
+    if (!target || isDefaultPackage(target)) return; // built-in package cannot be renamed
+    setHighlightPackages((prev) => prev.map((p) => (p.id === id ? { ...p, name } : p)));
+    try {
+      await api.saveHighlightPackage({ ...target, name });
+    } catch {
+      setHighlightPackages((prev) => prev.map((p) => (p.id === id ? { ...p, name: target.name } : p)));
+    }
+  };
+
+  // Package delete buttons are hold-to-confirm (HoldToConfirmButton): the hold is the confirmation, no modal
+  const handleDeleteSnippetPackage = async (id: string) => {
+    await api.deletePackage(id);
+    setPackages((prev) => prev.filter((p) => p.id !== id));
+    // Its snippets become standalone
+    setSnippets((prev) => prev.map((s) => (s.packageId === id ? { ...s, packageId: undefined } : s)));
   };
 
   const handleDeleteHighlightPackage = async (id: string) => {
     const target = highlightPackages.find((p) => p.id === id);
     if (target && isDefaultPackage(target)) return; // built-in package cannot be deleted
-    requestConfirm('Delete Package', `Delete highlight package "${target?.name ?? 'this package'}"?`, async () => {
-      await api.deleteHighlightPackage(id);
-      setHighlightPackages((prev) => prev.filter((p) => p.id !== id));
-    });
+    await api.deleteHighlightPackage(id);
+    setHighlightPackages((prev) => prev.filter((p) => p.id !== id));
   };
 
   // Highlight CRUD
@@ -542,6 +560,7 @@ export const App: React.FC = () => {
                   setIsPackageModalOpen(true);
                 }}
                 onDeletePackage={handleDeleteSnippetPackage}
+                onRenamePackage={handleRenameSnippetPackage}
                 onLaunchShell={handleLaunchShell}
                 onAddHighlight={() => {
                   setEditingHighlight(null);
@@ -557,6 +576,7 @@ export const App: React.FC = () => {
                   setIsPackageModalOpen(true);
                 }}
                 onDeleteHighlightPackage={handleDeleteHighlightPackage}
+                onRenameHighlightPackage={handleRenameHighlightPackage}
                 onOpenSession={(tabId) => {
                   setActiveTabId(tabId);
                   const tab = tabs.find((t) => t.id === tabId);

@@ -119,15 +119,14 @@ public class SnippetPackageTest extends BaseUiTest {
     @TestDataSource(id = "TC-4", files = CSV_PATH, targetType = SnippetPackageTestData.class)
     void testDeleteSnippetPackage(SnippetPackageTestData testData) {
         openSnippetsTab();
+        // A plain click must not delete: it only hints that the button has to be held
         snippetsPage.clickOnDeletePackage(testData.getPackageName());
 
-        assertThat(snippetsPage.getDeletePackageModal()).isVisible();
-        assertThat(snippetsPage.getModalComponent().getMessage(snippetsPage.getDeletePackageModal()))
-                .hasText(testData.getExpectedMessage());
+        assertThat(snippetsPage.getDeletePackageHint(testData.getPackageName())).isVisible();
+        assertThat(snippetsPage.getPackageSection(testData.getPackageName())).isVisible();
 
-        snippetsPage.confirmDeletePackage();
+        snippetsPage.holdToDeletePackage(testData.getPackageName());
 
-        assertThat(snippetsPage.getDeletePackageModal()).isHidden();
         assertThat(snippetsPage.getPackageSection(testData.getPackageName())).isHidden();
     }
 }

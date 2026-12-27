@@ -34,6 +34,7 @@ interface DashboardContainerProps {
   onDeleteSnippet: (id: string) => void;
   onAddPackage: () => void;
   onDeletePackage: (id: string) => void;
+  onRenamePackage: (id: string, name: string) => void;
 
   onLaunchShell: (shellName: string) => void;
 
@@ -42,6 +43,7 @@ interface DashboardContainerProps {
   onDeleteHighlight: (id: string) => void;
   onAddHighlightPackage: () => void;
   onDeleteHighlightPackage: (id: string) => void;
+  onRenameHighlightPackage: (id: string, name: string) => void;
 
   onOpenSession: (tabId: string) => void;
   onCloseSession: (tabId: string) => void;
@@ -65,12 +67,14 @@ export const DashboardContainer: React.FC<DashboardContainerProps> = ({
   onDeleteSnippet,
   onAddPackage,
   onDeletePackage,
+  onRenamePackage,
   onLaunchShell,
   onAddHighlight,
   onEditHighlight,
   onDeleteHighlight,
   onAddHighlightPackage,
   onDeleteHighlightPackage,
+  onRenameHighlightPackage,
   onOpenSession,
   onCloseSession,
 }) => {
@@ -96,6 +100,7 @@ export const DashboardContainer: React.FC<DashboardContainerProps> = ({
           onDeleteSnippet={onDeleteSnippet}
           onAddPackage={onAddPackage}
           onDeletePackage={onDeletePackage}
+          onRenamePackage={onRenamePackage}
         />
       )}
       {currentTab === 'terminals' && (
@@ -114,6 +119,7 @@ export const DashboardContainer: React.FC<DashboardContainerProps> = ({
           onDeleteHighlight={onDeleteHighlight}
           onAddPackage={onAddHighlightPackage}
           onDeletePackage={onDeleteHighlightPackage}
+          onRenamePackage={onRenameHighlightPackage}
         />
       )}
     </div>

@@ -45,4 +45,15 @@ public class DashboardPage extends BasePage {
     public Locator getAppTitle() {
         return page.locator(".app-title");
     }
+
+    /**
+     * Hold-to-confirm buttons (e.g. "Delete Package") act only after being held for
+     * {@link TimeoutConstant#HOLD_TO_CONFIRM_MS}; a normal click just shows a hint.
+     */
+    protected void pressAndHold(Locator target) {
+        target.hover();
+        page.mouse().down();
+        page.waitForTimeout(TimeoutConstant.HOLD_TO_CONFIRM_MS);
+        page.mouse().up();
+    }
 }

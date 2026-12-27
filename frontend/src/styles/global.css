@@ -996,3 +996,101 @@ input:focus, select:focus, textarea:focus {
 @media (prefers-reduced-motion: reduce) {
   .tab-drop-overlay { animation-duration: 0.01s; transition-duration: 0.01s; }
 }
+
+/* Hold-to-confirm destructive button (e.g. delete package): a red fill sweeps across while held */
+.hold-confirm-btn {
+  position: relative;
+  user-select: none;
+  touch-action: none;
+}
+.hold-confirm-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--accent-red, #ef4444);
+  opacity: 0.35;
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+  transition: transform 220ms ease-out; /* released early: drains back */
+}
+.hold-confirm-btn.holding .hold-confirm-fill {
+  transform: scaleX(1);
+  transition: transform var(--hold-ms, 1200ms) linear;
+}
+/* !important + extra specificity: the theme injects `.button` / `.button:hover` colours with !important */
+button.button.hold-confirm-btn.holding { border-color: var(--accent-red, #ef4444) !important; }
+.hold-confirm-content {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-red, #ef4444); /* destructive: red label */
+  transition: color 120ms ease;
+}
+.hold-confirm-content .hold-confirm-icon { opacity: 0.6; transition: opacity 120ms ease; } /* red, but softer */
+/* Hold reached 100%: solid red button, white text / icon, then the action runs */
+button.button.hold-confirm-btn.confirmed {
+  background-color: var(--accent-red, #ef4444) !important;
+  border-color: var(--accent-red, #ef4444) !important;
+}
+.hold-confirm-btn.confirmed .hold-confirm-fill { transform: scaleX(1); opacity: 1; transition: opacity 120ms ease; }
+.hold-confirm-btn.confirmed .hold-confirm-content { color: #ffffff; }
+.hold-confirm-btn.confirmed .hold-confirm-icon { opacity: 1; }
+.hold-confirm-hint {
+  position: absolute;
+  left: calc(100% + 6px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  white-space: nowrap;
+  color: #fff;
+  background-color: rgba(239, 68, 68, 0.9);
+  pointer-events: none;
+  z-index: 5;
+  animation: hold-hint-in 140ms ease-out both;
+}
+@keyframes hold-hint-in {
+  from { opacity: 0; transform: translate(-4px, -50%); }
+  to { opacity: 1; transform: translateY(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hold-confirm-fill { transition-duration: 0.01s; }
+  .hold-confirm-btn.holding .hold-confirm-fill { transition: transform var(--hold-ms, 1200ms) linear; } /* progress is information: keep it */
+  .hold-confirm-hint { animation-duration: 0.01s; }
+}
+
+/* Dropdown options / trigger with an adornment (e.g. theme colour preview) beside the label */
+.combo-box .combo-adornment { display: flex; align-items: center; flex-shrink: 0; padding-right: 4px; }
+.searchable-combo-popup .th-sp-option.has-adornment { display: flex; align-items: center; gap: 10px; }
+.searchable-combo-popup .th-sp-option.has-adornment .th-sp-option-label { flex: 1; min-width: 0; }
+
+/* Theme preview: background / text / selection / cursor colour boxes beside the theme name */
+.theme-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.theme-preview-swatch {
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 2px;
+}
+
+/* Inline rename field (double-click a package name): matches the title text it replaces */
+.editable-name-input {
+  min-width: 120px;
+  max-width: 360px;
+  padding: 1px 6px;
+  box-sizing: border-box;
+  background: var(--bg-primary, #090F22);
+  border: 1px solid var(--accent-cyan, #00adb5);
+  border-radius: 3px;
+  outline: none;
+  font-family: inherit;
+}

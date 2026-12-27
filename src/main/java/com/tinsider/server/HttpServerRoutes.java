@@ -135,8 +135,12 @@ public class HttpServerRoutes {
                 pkg.setId(UUID.randomUUID().toString());
             }
             List<SnippetPackage> list = new ArrayList<>(StorageManager.loadPackages());
-            list.removeIf(p -> p.getId() != null && p.getId().equals(pkg.getId()));
-            list.add(pkg);
+            // Update in place (e.g. rename) so the package keeps its position; new packages go last
+            int idx = -1;
+            for (int i = 0; i < list.size(); i++) {
+                if (pkg.getId().equals(list.get(i).getId())) { idx = i; break; }
+            }
+            if (idx >= 0) list.set(idx, pkg); else list.add(pkg);
             StorageManager.savePackages(list);
             ctx.result(gson.toJson(pkg)).contentType("application/json");
         });
@@ -189,8 +193,12 @@ public class HttpServerRoutes {
                 pkg.setId(UUID.randomUUID().toString());
             }
             List<HighlightPackage> list = new ArrayList<>(StorageManager.loadHighlightPackages());
-            list.removeIf(p -> p.getId() != null && p.getId().equals(pkg.getId()));
-            list.add(pkg);
+            // Update in place (e.g. rename) so the package keeps its position; new packages go last
+            int idx = -1;
+            for (int i = 0; i < list.size(); i++) {
+                if (pkg.getId().equals(list.get(i).getId())) { idx = i; break; }
+            }
+            if (idx >= 0) list.set(idx, pkg); else list.add(pkg);
             StorageManager.saveHighlightPackages(list);
             ctx.result(gson.toJson(pkg)).contentType("application/json");
         });
