@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { WordHighlight, HighlightPackage } from '../../types/models';
 import { Codicon } from '../common/Codicon';
+import { HoldToConfirmButton } from '../common/HoldToConfirmButton';
+import { EditableName } from '../common/EditableName';
+import { useSortableList, DropSide } from '../common/useSortableList';
 import { isDefaultHighlight, isDefaultPackage } from '../../utils/defaults';
 import { useContextMenu } from '../common/ContextMenu';
 
@@ -10,8 +13,11 @@ interface HighlightsViewProps {
   onAddHighlight: () => void;
   onEditHighlight: (h: WordHighlight) => void;
   onDeleteHighlight: (id: string) => void;
+  onCopyHighlight: (h: WordHighlight) => void;
   onAddPackage: () => void;
   onDeletePackage: (id: string) => void;
+  onRenamePackage: (id: string, name: string) => void;
+  onReorderPackages: (draggedId: string, targetId: string, side: DropSide) => void;
 }
 
 export const HighlightsView: React.FC<HighlightsViewProps> = ({
@@ -20,12 +26,17 @@ export const HighlightsView: React.FC<HighlightsViewProps> = ({
   onAddHighlight,
   onEditHighlight,
   onDeleteHighlight,
+  onCopyHighlight,
   onAddPackage,
   onDeletePackage,
+  onRenamePackage,
+  onReorderPackages,
 }) => {
   const [search, setSearch] = useState('');
   const [selectedHighlightId, setSelectedHighlightId] = useState<string | null>(null);
   const ctx = useContextMenu();
+  // Drag packages by their grip to set a custom order (saved with the user data); Default stays first
+  const sortable = useSortableList(onReorderPackages);
 
   const q = search.toLowerCase().trim();
 
@@ -74,24 +85,27 @@ export const HighlightsView: React.FC<HighlightsViewProps> = ({
           if (q && !pkgMatches && pkgHighlights.length === 0) return null;
 
           return (
-            <div key={pkg.id} className="dashboard-package-section">
+            <div key={pkg.id} className="dashboard-package-section sortable-item" {...sortable.itemProps(pkg.id, isDefaultPackage(pkg))}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                <Codicon name="folder" size={16} color="var(--accent-cyan)" />
-                <span
-                  title={pkg.name}
-                  style={{ fontSize: 14, fontWeight: 'bold', color: 'var(--text-title)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                >
-                  {pkg.name}
+                <span {...sortable.handleProps(pkg.id, isDefaultPackage(pkg))}>
+                  <Codicon name="gripper" size={14} color="inherit" />
                 </span>
+                <Codicon name="folder" size={16} color="var(--accent-cyan)" />
+                <EditableName
+                  value={pkg.name}
+                  disabled={isDefaultPackage(pkg)}
+                  onRename={(name) => onRenamePackage(pkg.id, name)}
+                  style={{ fontSize: 14, fontWeight: 'bold', color: 'var(--text-title)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                />
                 {!isDefaultPackage(pkg) && (
-                  <button
-                    className="button"
-                    style={{ padding: '2px 5px', height: 20, fontSize: 10, marginLeft: 8, flexShrink: 0 }}
+                  <HoldToConfirmButton
+                    style={{ padding: '2px 8px', height: 20, fontSize: 10, marginLeft: 8, flexShrink: 0 }}
                     title="Delete Package"
-                    onClick={() => onDeletePackage(pkg.id)}
+                    onConfirm={() => onDeletePackage(pkg.id)}
                   >
-                    <Codicon name="trash" size={10} color="var(--accent-red)" />
-                  </button>
+                    <Codicon name="trash" size={10} color="inherit" className="hold-confirm-icon" />
+                    <span>Delete</span>
+                  </HoldToConfirmButton>
                 )}
               </div>
 
@@ -111,6 +125,7 @@ export const HighlightsView: React.FC<HighlightsViewProps> = ({
                   e,
                   [
                     { label: 'Edit', icon: 'edit', disabled: isDefaultHighlight(h.id), onClick: () => onEditHighlight(h) },
+                    { label: 'Make a Copy', icon: 'copy', onClick: () => onCopyHighlight(h) },
                     { label: 'Delete', icon: 'trash', disabled: isDefaultHighlight(h.id), onClick: () => onDeleteHighlight(h.id) },
                   ],
                   () => setSelectedHighlightId(null)
@@ -186,6 +201,7 @@ export const HighlightsView: React.FC<HighlightsViewProps> = ({
                   e,
                   [
                     { label: 'Edit', icon: 'edit', disabled: isDefaultHighlight(h.id), onClick: () => onEditHighlight(h) },
+                    { label: 'Make a Copy', icon: 'copy', onClick: () => onCopyHighlight(h) },
                     { label: 'Delete', icon: 'trash', disabled: isDefaultHighlight(h.id), onClick: () => onDeleteHighlight(h.id) },
                   ],
                   () => setSelectedHighlightId(null)

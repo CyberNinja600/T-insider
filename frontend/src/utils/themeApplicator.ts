@@ -265,14 +265,19 @@ export function applyTheme(theme: TerminalTheme, gradientsEnabled: boolean = fal
     .nav-button {
       color: ${sideNavFg} !important;
     }
-    .nav-button:hover {
+    .nav-button:hover:not(.selected) {
       background-color: ${toRgba(sideNavHoverBg, 0.15)} !important;
       color: ${sideNavFg} !important;
     }
+    /* Selected tab: the sliding pill paints the background and the guide accent (SlimNavRail) */
     .nav-button.selected {
-      background-color: ${toRgba(sideNavSelectedBg, 0.15)} !important;
+      background-color: transparent !important;
       color: ${sideNavSelectedBorder} !important;
-      border-left: 3px solid ${sideNavSelectedBorder} !important;
+    }
+    /* The pill's gradient, border, glow and guide accent are all derived from these two */
+    .nav-pill-group {
+      --nav-pill-accent: ${sideNavSelectedBorder};
+      --nav-pill-bg: ${toRgba(sideNavSelectedBg, 0.15)};
     }
     .sidebar {
       background: ${hexSideBg} !important;

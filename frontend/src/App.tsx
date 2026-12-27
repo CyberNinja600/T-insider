@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { TitleBar } from './components/layout/TitleBar';
 import { TopToolbar, AppMode } from './components/layout/TopToolbar';
 import { SlimNavRail, DashboardTab } from './components/layout/SlimNavRail';
@@ -16,6 +16,8 @@ import { TerminalSocket } from './api/terminalSocket';
 import { focusTerminal } from './components/terminal/XtermView';
 import { applyTheme } from './utils/themeApplicator';
 import { isDefaultHighlight, isDefaultPackage } from './utils/defaults';
+import { copyName } from './utils/copyName';
+import { moveId, DropSide } from './components/common/useSortableList';
 import {
   HostProfile,
   Snippet,
@@ -31,6 +33,28 @@ export const App: React.FC = () => {
   const [mode, setMode] = useState<AppMode>('DASHBOARD');
   const [dashboardTab, setDashboardTab] = useState<DashboardTab>('connections');
   const [isSidebarVisible, setIsSidebarVisible] = useState(true);
+
+  // Dashboard <-> Terminal switch: the incoming view fades in and slides slightly from the side it
+  // "comes from" (terminal from the right, dashboard from the left). Uses the Web Animations API on the
+  // workspace container so nothing remounts and terminal sizes are untouched (transform/opacity only).
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const prevModeRef = useRef<AppMode>(mode);
+  useEffect(() => {
+    if (prevModeRef.current === mode) return;
+    prevModeRef.current = mode;
+    const el = workspaceRef.current;
+    if (!el || typeof el.animate !== 'function') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const dx = mode === 'TERMINAL' ? 14 : -14;
+    const anim = el.animate(
+      [
+        { opacity: 0, transform: `translateX(${dx}px)` },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+    );
+    return () => anim.cancel();
+  }, [mode]);
 
   // Zoom Level (100% default, min 50%, max 250%)
   const [zoomLevel, setZoomLevel] = useState<number>(100);
@@ -347,6 +371,15 @@ export const App: React.FC = () => {
     });
   };
 
+  /** Context menu "Make a Copy": same code and package, title "<title> (copy)". */
+  const handleCopySnippet = async (s: Snippet) => {
+    const title = copyName(
+      s.title || s.name || 'Untitled Snippet',
+      snippets.map((x) => x.title || x.name || '')
+    );
+    await handleSaveSnippet({ id: '', title, code: s.code || s.command || '', packageId: s.packageId });
+  };
+
   const handleDeleteSnippet = async (id: string) => {
     const target = snippets.find((s) => s.id === id);
     requestConfirm('Delete Snippet', `Delete snippet "${target?.title || target?.name || 'this snippet'}"? This cannot be undone.`, async () => {
@@ -366,24 +399,72 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleDeleteSnippetPackage = async (id: string) => {
+  // Rename (double-click on the package name): update right away, roll back if saving fails
+  const handleRenameSnippetPackage = async (id: string, name: string) => {
     const target = packages.find((p) => p.id === id);
-    requestConfirm('Delete Package', `Delete snippet package "${target?.name ?? 'this package'}"? Its snippets will become standalone.`, async () => {
-      await api.deletePackage(id);
-      setPackages((prev) => prev.filter((p) => p.id !== id));
-      setSnippets((prev) =>
-        prev.map((s) => (s.packageId === id ? { ...s, packageId: undefined } : s))
-      );
-    });
+    if (!target) return;
+    setPackages((prev) => prev.map((p) => (p.id === id ? { ...p, name } : p)));
+    try {
+      await api.savePackage({ ...target, name });
+    } catch {
+      setPackages((prev) => prev.map((p) => (p.id === id ? { ...p, name: target.name } : p)));
+    }
+  };
+
+  const handleRenameHighlightPackage = async (id: string, name: string) => {
+    const target = highlightPackages.find((p) => p.id === id);
+    if (!target || isDefaultPackage(target)) return; // built-in package cannot be renamed
+    setHighlightPackages((prev) => prev.map((p) => (p.id === id ? { ...p, name } : p)));
+    try {
+      await api.saveHighlightPackage({ ...target, name });
+    } catch {
+      setHighlightPackages((prev) => prev.map((p) => (p.id === id ? { ...p, name: target.name } : p)));
+    }
+  };
+
+  // Custom package order (drag packages by their grip): update right away, save, roll back if saving fails
+  const handleReorderSnippetPackages = async (draggedId: string, targetId: string, side: DropSide) => {
+    const before = packages;
+    const order = moveId(before.map((p) => p.id), draggedId, targetId, side);
+    const byId = new Map(before.map((p) => [p.id, p]));
+    setPackages(order.map((id) => byId.get(id)!).filter(Boolean));
+    try {
+      await api.reorderPackages(order);
+    } catch {
+      setPackages(before);
+    }
+  };
+
+  const handleReorderHighlightPackages = async (draggedId: string, targetId: string, side: DropSide) => {
+    const before = highlightPackages;
+    const dragged = before.find((p) => p.id === draggedId);
+    if (!dragged || isDefaultPackage(dragged)) return; // the built-in Default package stays first
+    let order = moveId(before.map((p) => p.id), draggedId, targetId, side);
+    // Keep Default pinned at the top whatever the drop position
+    const defaults = before.filter((p) => isDefaultPackage(p)).map((p) => p.id);
+    order = [...defaults, ...order.filter((id) => !defaults.includes(id))];
+    const byId = new Map(before.map((p) => [p.id, p]));
+    setHighlightPackages(order.map((id) => byId.get(id)!).filter(Boolean));
+    try {
+      await api.reorderHighlightPackages(order.filter((id) => !defaults.includes(id)));
+    } catch {
+      setHighlightPackages(before);
+    }
+  };
+
+  // Package delete buttons are hold-to-confirm (HoldToConfirmButton): the hold is the confirmation, no modal
+  const handleDeleteSnippetPackage = async (id: string) => {
+    await api.deletePackage(id);
+    setPackages((prev) => prev.filter((p) => p.id !== id));
+    // Its snippets become standalone
+    setSnippets((prev) => prev.map((s) => (s.packageId === id ? { ...s, packageId: undefined } : s)));
   };
 
   const handleDeleteHighlightPackage = async (id: string) => {
     const target = highlightPackages.find((p) => p.id === id);
     if (target && isDefaultPackage(target)) return; // built-in package cannot be deleted
-    requestConfirm('Delete Package', `Delete highlight package "${target?.name ?? 'this package'}"?`, async () => {
-      await api.deleteHighlightPackage(id);
-      setHighlightPackages((prev) => prev.filter((p) => p.id !== id));
-    });
+    await api.deleteHighlightPackage(id);
+    setHighlightPackages((prev) => prev.filter((p) => p.id !== id));
   };
 
   // Highlight CRUD
@@ -392,6 +473,21 @@ export const App: React.FC = () => {
     setHighlights((prev) => {
       const filtered = prev.filter((h) => h.id !== saved.id);
       return [...filtered, saved];
+    });
+  };
+
+  /**
+   * Context menu "Make a Copy": same pattern / colour / options, name "<name> (copy)". Copies of the built-in
+   * highlights become standalone (user highlights can't live in the Default package) and are editable.
+   */
+  const handleCopyHighlight = async (h: WordHighlight) => {
+    const displayName = (x: WordHighlight) => (x.name && x.name.trim() !== '' ? x.name : x.word);
+    const name = copyName(displayName(h), highlights.map(displayName));
+    await handleSaveHighlight({
+      ...h,
+      id: '',
+      name,
+      packageId: isDefaultHighlight(h.id) ? '' : h.packageId,
     });
   };
 
@@ -476,7 +572,7 @@ export const App: React.FC = () => {
       />
 
       {/* 3. Main Center Workspace: Dashboard Mode vs Terminal Mode */}
-      <div style={{ flex: 1, display: 'flex', position: 'relative', overflow: 'hidden' }}>
+      <div ref={workspaceRef} style={{ flex: 1, display: 'flex', position: 'relative', overflow: 'hidden' }}>
         {mode === 'DASHBOARD' ? (
           <>
             {/* Left: 120px Slim Navigation Rail */}
@@ -515,11 +611,14 @@ export const App: React.FC = () => {
                   setIsSnippetModalOpen(true);
                 }}
                 onDeleteSnippet={handleDeleteSnippet}
+                onCopySnippet={handleCopySnippet}
                 onAddPackage={() => {
                   setPackageModalType('snippet');
                   setIsPackageModalOpen(true);
                 }}
                 onDeletePackage={handleDeleteSnippetPackage}
+                onRenamePackage={handleRenameSnippetPackage}
+                onReorderPackages={handleReorderSnippetPackages}
                 onLaunchShell={handleLaunchShell}
                 onAddHighlight={() => {
                   setEditingHighlight(null);
@@ -530,11 +629,14 @@ export const App: React.FC = () => {
                   setIsHighlightModalOpen(true);
                 }}
                 onDeleteHighlight={handleDeleteHighlight}
+                onCopyHighlight={handleCopyHighlight}
                 onAddHighlightPackage={() => {
                   setPackageModalType('highlight');
                   setIsPackageModalOpen(true);
                 }}
                 onDeleteHighlightPackage={handleDeleteHighlightPackage}
+                onRenameHighlightPackage={handleRenameHighlightPackage}
+                onReorderHighlightPackages={handleReorderHighlightPackages}
                 onOpenSession={(tabId) => {
                   setActiveTabId(tabId);
                   const tab = tabs.find((t) => t.id === tabId);
@@ -569,6 +671,8 @@ export const App: React.FC = () => {
                 setIsHighlightModalOpen(true);
               }}
               onDeleteHighlight={handleDeleteHighlight}
+              onCopySnippet={handleCopySnippet}
+              onCopyHighlight={handleCopyHighlight}
               activePaneId={activePaneId}
               activeHighlightIds={paneHighlights[activePaneId]}
               caseInsensitiveIds={paneCase[activePaneId] ?? new Set(highlights.filter((h) => h.caseInsensitive).map((h) => h.id))}

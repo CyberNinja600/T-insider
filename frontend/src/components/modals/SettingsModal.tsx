@@ -4,6 +4,7 @@ import { TerminalTheme } from '../../types/models';
 import { Codicon } from '../common/Codicon';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { SearchableSelect } from '../common/SearchableSelect';
+import { ThemePreview } from '../common/ThemePreview';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -32,7 +33,8 @@ const SettingsModalBase: React.FC<SettingsModalProps> = ({
 
   return (
     <ModalOverlay>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ width: 440 }}>
+      {/* Wide / tall enough for the theme dropdown (with colour previews) to open inside the modal */}
+      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ width: 500, minHeight: 380, display: 'flex', flexDirection: 'column' }}>
         <div className="modal-header">
           <span style={{ fontSize: 13, fontWeight: 'bold', color: 'var(--text-title)' }}>
             Settings
@@ -42,7 +44,7 @@ const SettingsModalBase: React.FC<SettingsModalProps> = ({
           </button>
         </div>
 
-        <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 20, padding: '20px 25px' }}>
+        <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 20, padding: '20px 25px', flex: 1 }}>
           {/* Group 1: Appearance */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ fontWeight: 'bold', fontSize: 13, color: 'var(--text-title)' }}>
@@ -53,7 +55,9 @@ const SettingsModalBase: React.FC<SettingsModalProps> = ({
               <label style={{ fontSize: 12, color: 'var(--text-title)' }}>Theme:</label>
               <SearchableSelect
                 className="theme-dropdown"
-                items={themes.map((th) => ({ value: th.name, label: th.name }))}
+                popupWidth="trigger"
+                maxRows={5}
+                items={themes.map((th) => ({ value: th.name, label: th.name, adornment: <ThemePreview theme={th} /> }))}
                 value={currentTheme.name}
                 onChange={(selectedName) => {
                   const found = themes.find((t) => t.name.toLowerCase() === selectedName.toLowerCase());

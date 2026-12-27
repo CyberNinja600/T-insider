@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Snippet, SnippetPackage, WordHighlight, HighlightPackage } from '../../types/models';
 import { Codicon } from '../common/Codicon';
 import { isDefaultHighlight } from '../../utils/defaults';
 import { useContextMenu } from '../common/ContextMenu';
 import { Collapse } from '../common/Collapse';
+import { beginSplitAnimation } from '../../utils/splitAnimation';
+
+/** Show / hide duration of the sidebar (keep in sync with `.sidebar-shell` in global.css). */
+const SIDEBAR_ANIMATION_MS = 180;
 
 interface TerminalSidebarProps {
   isVisible: boolean;
@@ -15,8 +19,10 @@ interface TerminalSidebarProps {
   onPasteSnippet: (code: string) => void;
   onAddSnippet: () => void;
   onEditSnippet: (snippet: Snippet) => void;
+  onCopySnippet?: (snippet: Snippet) => void;
   onEditHighlight?: (highlight: WordHighlight) => void;
   onDeleteHighlight?: (id: string) => void;
+  onCopyHighlight?: (highlight: WordHighlight) => void;
   /** Per-terminal highlight state of the active terminal pane. */
   activePaneId?: string;
   activeHighlightIds?: Set<string>;
@@ -35,8 +41,10 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
   onPasteSnippet,
   onAddSnippet,
   onEditSnippet,
+  onCopySnippet,
   onEditHighlight,
   onDeleteHighlight,
+  onCopyHighlight,
   activePaneId,
   activeHighlightIds,
   caseInsensitiveIds,
@@ -53,6 +61,33 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
   // Snippet packages are open by default; this tracks the ones the user collapsed
   const [collapsedSnippetGroups, setCollapsedSnippetGroups] = useState<Set<string>>(new Set());
   const ctx = useContextMenu();
+
+  // While the sidebar width animates, the terminal area changes size every frame. Register it as a layout
+  // animation so terminals skip per-frame refits (and PTY resizes) and refit once when it is over.
+  const isFirstRender = useRef(true);
+  const endAnimationRef = useRef<(() => void) | null>(null);
+  const animationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    // A toggle during a running animation extends it instead of refitting mid-way
+    if (!endAnimationRef.current) endAnimationRef.current = beginSplitAnimation();
+    if (animationTimerRef.current) clearTimeout(animationTimerRef.current);
+    animationTimerRef.current = setTimeout(() => {
+      animationTimerRef.current = null;
+      endAnimationRef.current?.();
+      endAnimationRef.current = null;
+    }, SIDEBAR_ANIMATION_MS + 40);
+  }, [isVisible]);
+  useEffect(
+    () => () => {
+      if (animationTimerRef.current) clearTimeout(animationTimerRef.current);
+      endAnimationRef.current?.();
+    },
+    []
+  );
 
   const activeIds = activeHighlightIds || new Set<string>();
   const caseIds = caseInsensitiveIds || new Set<string>();
@@ -93,18 +128,7 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
 
   // Always mounted so hiding / showing can animate: the wrapper animates its width, the sidebar keeps its full width
   return (
-    <div
-      aria-hidden={!isVisible}
-      style={{
-        width: isVisible ? 'var(--sidebar-width)' : 0,
-        height: '100%',
-        flexShrink: 0,
-        overflow: 'hidden',
-        opacity: isVisible ? 1 : 0,
-        pointerEvents: isVisible ? undefined : 'none',
-        transition: 'width 0.2s ease, opacity 0.2s ease',
-      }}
-    >
+    <div aria-hidden={!isVisible} className={`sidebar-shell${isVisible ? ' open' : ''}`}>
     <div className="sidebar" style={{ width: 'var(--sidebar-width)', boxSizing: 'border-box' }}>
       {/* Top Segmented Tab Navigation */}
       <div style={{ display: 'flex', gap: 5 }}>
@@ -124,7 +148,7 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
 
       {/* Snippets Tab */}
       {activeTab === 'snippets' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1, overflow: 'hidden' }}>
+        <div key="snippets" className="sidebar-section-enter" style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1, overflow: 'hidden' }}>
           <input
             type="text"
             placeholder="Search snippets or packages..."
@@ -184,7 +208,10 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
                           className="snippet-card"
                           style={{ width: '100%', position: 'relative' }}
                           onDoubleClick={() => onEditSnippet(s)}
-                          onContextMenu={(e) => ctx.open(e, [{ label: 'Edit', icon: 'editAlt', onClick: () => onEditSnippet(s) }])}
+                          onContextMenu={(e) => ctx.open(e, [
+                              { label: 'Edit', icon: 'editAlt', onClick: () => onEditSnippet(s) },
+                              { label: 'Make a Copy', icon: 'copy', onClick: () => onCopySnippet?.(s) },
+                            ])}
                         >
                           <div className="snippet-badge"><Codicon name="file" size={14} /></div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -269,7 +296,10 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
                           className="snippet-card"
                           style={{ width: '100%', position: 'relative' }}
                           onDoubleClick={() => onEditSnippet(s)}
-                          onContextMenu={(e) => ctx.open(e, [{ label: 'Edit', icon: 'editAlt', onClick: () => onEditSnippet(s) }])}
+                          onContextMenu={(e) => ctx.open(e, [
+                              { label: 'Edit', icon: 'editAlt', onClick: () => onEditSnippet(s) },
+                              { label: 'Make a Copy', icon: 'copy', onClick: () => onCopySnippet?.(s) },
+                            ])}
                         >
                           <div className="snippet-badge"><Codicon name="file" size={14} /></div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -314,7 +344,7 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
 
       {/* Highlights Tab */}
       {activeTab === 'highlights' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1, overflow: 'hidden' }}>
+        <div key="highlights" className="sidebar-section-enter" style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1, overflow: 'hidden' }}>
           <input
             type="text"
             placeholder="Search highlights or packages..."
@@ -373,6 +403,7 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
                               onContextMenu={(e) =>
                                 ctx.open(e, [
                                   { label: 'Edit', icon: 'edit', disabled: isDefaultHighlight(h.id), onClick: () => onEditHighlight?.(h) },
+                                  { label: 'Make a Copy', icon: 'copy', onClick: () => onCopyHighlight?.(h) },
                                   { label: 'Delete', icon: 'trash', disabled: isDefaultHighlight(h.id), onClick: () => onDeleteHighlight?.(h.id) },
                                 ])
                               }

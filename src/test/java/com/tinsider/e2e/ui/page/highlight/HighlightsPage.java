@@ -20,7 +20,6 @@ public class HighlightsPage extends DashboardPage {
     private static final String SEARCH_PLACEHOLDER =
             "Search highlights by word or packages by name...";
     private static final String DELETE_HIGHLIGHT_MODAL_TITLE = "Delete Highlight";
-    private static final String DELETE_PACKAGE_MODAL_TITLE = "Delete Package";
 
     public Locator getPackageSection(String packageName) {
         return page.locator(".dashboard-package-section")
@@ -63,26 +62,31 @@ public class HighlightsPage extends DashboardPage {
         contextMenuComponent.clickOnItem(item);
     }
 
+    public Locator getDeletePackageButton(String packageName) {
+        return getPackageSection(packageName).getByTitle("Delete Package");
+    }
+
+    /** A plain click on the hold-to-confirm button: must NOT delete, only shows the "Hold to delete" hint. */
     @Step("Click on 'Delete Package' button of package: {packageName}")
     public void clickOnDeletePackage(String packageName) {
-        getPackageSection(packageName).getByTitle("Delete Package").click();
+        getDeletePackageButton(packageName).click();
+    }
+
+    @Step("Press and hold 'Delete Package' button of package: {packageName}")
+    public void holdToDeletePackage(String packageName) {
+        pressAndHold(getDeletePackageButton(packageName));
+    }
+
+    public Locator getDeletePackageHint(String packageName) {
+        return getPackageSection(packageName).locator(".hold-confirm-hint");
     }
 
     public Locator getDeleteHighlightModal() {
         return modalComponent.getModal(DELETE_HIGHLIGHT_MODAL_TITLE);
     }
 
-    public Locator getDeletePackageModal() {
-        return modalComponent.getModal(DELETE_PACKAGE_MODAL_TITLE);
-    }
-
     @Step("Confirm highlight deletion")
     public void confirmDeleteHighlight() {
         buttonComponent.clickOnDelete(getDeleteHighlightModal());
-    }
-
-    @Step("Confirm package deletion")
-    public void confirmDeletePackage() {
-        buttonComponent.clickOnDelete(getDeletePackageModal());
     }
 }

@@ -41,6 +41,8 @@ export const api = {
   getPackages: () => fetchJson<SnippetPackage[]>('/packages'),
   savePackage: (pkg: SnippetPackage) => fetchJson<SnippetPackage>('/packages', { method: 'POST', body: JSON.stringify(pkg) }),
   deletePackage: (id: string) => fetchJson<{ success: boolean; id: string }>(`/packages/${id}`, { method: 'DELETE' }),
+  /** Save the custom (drag & drop) package order. */
+  reorderPackages: (ids: string[]) => fetchJson<SnippetPackage[]>('/packages/order', { method: 'POST', body: JSON.stringify(ids) }),
 
   // Word Highlights
   getHighlights: () => fetchJson<WordHighlight[]>('/highlights'),
@@ -51,6 +53,9 @@ export const api = {
   getHighlightPackages: () => fetchJson<HighlightPackage[]>('/highlight-packages'),
   saveHighlightPackage: (pkg: HighlightPackage) => fetchJson<HighlightPackage>('/highlight-packages', { method: 'POST', body: JSON.stringify(pkg) }),
   deleteHighlightPackage: (id: string) => fetchJson<{ success: boolean; id: string }>(`/highlight-packages/${id}`, { method: 'DELETE' }),
+  /** Save the custom (drag & drop) highlight package order (the built-in Default package always stays first). */
+  reorderHighlightPackages: (ids: string[]) =>
+    fetchJson<HighlightPackage[]>('/highlight-packages/order', { method: 'POST', body: JSON.stringify(ids) }),
 
   // Themes & Settings
   getThemes: () => fetchJson<TerminalTheme[]>('/themes'),

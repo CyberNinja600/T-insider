@@ -145,33 +145,106 @@ button:disabled {
   user-select: none;
 }
 
+/* Vertical tab pill: one pill glides behind the selected tab, stretching a little on the way (leading edge first,
+   trailing edge catches up). A guide track runs along the left edge; the pill's ::before is its accent segment.
+   Colours come from --nav-pill-accent / --nav-pill-bg (set per theme in themeApplicator.ts). */
+.nav-pill-group {
+  --nav-pill-accent: #00adb5;
+  --nav-pill-bg: #161B30;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding-left: 8px; /* room for the guide track */
+  box-sizing: border-box;
+}
+.nav-guide-track {
+  position: absolute;
+  left: 1px;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 1px;
+  background: linear-gradient(to bottom, transparent, rgba(148, 163, 184, 0.16) 12%, rgba(148, 163, 184, 0.16) 88%, transparent);
+  pointer-events: none;
+}
+.nav-pill {
+  position: absolute;
+  left: 8px;
+  right: 0;
+  border-radius: 8px;
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--nav-pill-accent) 20%, transparent),
+      color-mix(in srgb, var(--nav-pill-accent) 5%, transparent) 70%),
+    var(--nav-pill-bg);
+  border: 1px solid color-mix(in srgb, var(--nav-pill-accent) 32%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 4px 14px color-mix(in srgb, var(--nav-pill-accent) 16%, transparent);
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 0;
+}
+.nav-pill::before { /* guide accent: rides on the track, attached to (and stretching with) the pill */
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--nav-pill-accent);
+  box-shadow: 0 0 8px var(--nav-pill-accent), 0 0 2px var(--nav-pill-accent);
+}
+/* Elastic glide: the edge in the direction of travel moves first, the other one follows */
+.nav-pill.animate { transition: top 300ms cubic-bezier(0.32, 0.72, 0, 1), bottom 300ms cubic-bezier(0.32, 0.72, 0, 1); }
+.nav-pill.animate.move-down {
+  transition: bottom 220ms cubic-bezier(0.32, 0.72, 0, 1), top 360ms cubic-bezier(0.32, 0.72, 0, 1) 40ms;
+}
+.nav-pill.animate.move-up {
+  transition: top 220ms cubic-bezier(0.32, 0.72, 0, 1), bottom 360ms cubic-bezier(0.32, 0.72, 0, 1) 40ms;
+}
+
 .nav-button {
+  position: relative;
+  z-index: 1; /* above the pill */
   width: 100%;
   background-color: transparent;
   color: #94a3b8;
-  font-weight: bold;
+  font-weight: 600;
   font-size: 12px;
-  padding: 10px 5px;
+  letter-spacing: 0.2px;
+  padding: 10px 10px;
   border: none;
-  border-radius: 4px;
-  text-align: center;
+  border-radius: 8px;
+  text-align: left;
   cursor: pointer;
   display: flex;
   align-items: center;
-  justify-content: center;
-  transition: all 0.12s ease;
+  justify-content: flex-start;
+  gap: 9px;
+  transition: color 0.2s ease, background-color 0.2s ease;
 }
-
-.nav-button:hover {
-  color: #00adb5;
-  background-color: #161B30;
+.nav-button-icon {
+  display: inline-flex;
+  opacity: 0.7;
+  transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease;
 }
+.nav-button-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-button:hover:not(.selected) {
+  color: #cbd5e1;
+  background-color: rgba(148, 163, 184, 0.06);
+}
+.nav-button:hover .nav-button-icon { transform: translateX(2px); opacity: 1; }
+.nav-button.selected { color: var(--nav-pill-accent); }
+.nav-button.selected .nav-button-icon { opacity: 1; }
+.nav-button:focus-visible { outline: 2px solid color-mix(in srgb, var(--nav-pill-accent) 60%, transparent); outline-offset: 1px; }
 
-.nav-button.selected {
-  color: #00adb5;
-  background-color: #161B30;
-  border-left: 3px solid #00adb5;
-  border-radius: 0 4px 4px 0;
+@media (prefers-reduced-motion: reduce) {
+  .nav-pill.animate, .nav-pill.animate.move-up, .nav-pill.animate.move-down { transition-duration: 0.01s; transition-delay: 0s; }
+  .nav-button-icon { transition: none; }
 }
 
 /* Top Tool Bar */
@@ -209,6 +282,45 @@ button:disabled {
   font-weight: 600;
   padding: 6px;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+/* Terminal-mode sidebar shell: animates its width (the sidebar inside keeps its full width, so the
+   content never reflows) and fades / nudges the content. Duration matches SIDEBAR_ANIMATION_MS. */
+.sidebar-shell {
+  width: 0;
+  height: 100%;
+  flex-shrink: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: width 180ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.sidebar-shell.open {
+  width: var(--sidebar-width);
+  pointer-events: auto;
+}
+.sidebar-shell > .sidebar {
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: opacity 150ms ease, transform 180ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.sidebar-shell.open > .sidebar {
+  opacity: 1;
+  transform: none;
+  transition: opacity 160ms ease 20ms, transform 180ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Switching between Snippets / Highlights: the new section fades in slightly */
+.sidebar-section-enter { animation: sidebar-section-in 180ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+@keyframes sidebar-section-in {
+  from { opacity: 0.3; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-shell, .sidebar-shell > .sidebar, .sidebar-tab-button,
+  .collapse-wrap, .collapse-wrap.open, .pkg-chevron { transition-duration: 0.01s !important; transition-delay: 0s !important; }
+  .sidebar-section-enter { animation-duration: 0.01s; }
 }
 
 .sidebar-tab-button:hover {
@@ -686,23 +798,23 @@ input:focus, select:focus, textarea:focus {
   grid-template-rows: 0fr;
   opacity: 0;
   visibility: hidden;
-  transition: grid-template-rows 0.32s cubic-bezier(0.4, 0, 0.2, 1),
-              opacity 0.24s ease,
-              visibility 0s linear 0.32s;
+  transition: grid-template-rows 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.15s ease,
+              visibility 0s linear 0.2s;
 }
 .collapse-wrap.open {
   grid-template-rows: 1fr;
   opacity: 1;
   visibility: visible;
-  transition: grid-template-rows 0.32s cubic-bezier(0.4, 0, 0.2, 1),
-              opacity 0.28s ease 0.04s,
+  transition: grid-template-rows 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.18s ease 0.02s,
               visibility 0s;
 }
 .collapse-inner { overflow: hidden; min-height: 0; }
 
 .pkg-chevron {
   display: inline-block;
-  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .pkg-chevron.open { transform: rotate(90deg); }
 
@@ -943,3 +1055,163 @@ input:focus, select:focus, textarea:focus {
 }
 
 /* The empty "Drop Tab Here" placeholder has no animation of its own: it appears with its split's open animation. */
+
+/* Tab dropped onto a pane: the split preview fades in and glides between left / right / top / bottom */
+.tab-drop-overlay {
+  animation: tab-drop-overlay-in 140ms ease-out both;
+  transition: left 160ms cubic-bezier(0.2, 0, 0, 1), top 160ms cubic-bezier(0.2, 0, 0, 1),
+              width 160ms cubic-bezier(0.2, 0, 0, 1), height 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+@keyframes tab-drop-overlay-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-drop-overlay { animation-duration: 0.01s; transition-duration: 0.01s; }
+}
+
+/* Hold-to-confirm destructive button (e.g. delete package): a red fill sweeps across while held */
+.hold-confirm-btn {
+  position: relative;
+  user-select: none;
+  touch-action: none;
+  transition: box-shadow 180ms ease;
+}
+.hold-confirm-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--accent-red, #ef4444);
+  opacity: 0.35;
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+  transition: transform 220ms ease-out; /* released early: drains back */
+}
+.hold-confirm-btn.holding .hold-confirm-fill {
+  transform: scaleX(1);
+  transition: transform var(--hold-ms, 1200ms) linear;
+}
+/* !important + extra specificity: the theme injects `.button` / `.button:hover` colours with !important */
+/* While held the border turns red and glows (same glow style as the left nav's accent) */
+button.button.hold-confirm-btn.holding {
+  border-color: var(--accent-red, #ef4444) !important;
+  box-shadow: 0 0 8px var(--accent-red, #ef4444), 0 0 2px var(--accent-red, #ef4444) !important;
+}
+.hold-confirm-content {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: inherit; /* label and icon use the button's normal text colour */
+  transition: color 120ms ease;
+}
+/* Hold reached 100%: solid red button, white text / icon, glow kept, then the action runs */
+button.button.hold-confirm-btn.confirmed {
+  background-color: var(--accent-red, #ef4444) !important;
+  border-color: var(--accent-red, #ef4444) !important;
+  box-shadow: 0 0 8px var(--accent-red, #ef4444), 0 0 2px var(--accent-red, #ef4444) !important;
+}
+.hold-confirm-btn.confirmed .hold-confirm-fill { transform: scaleX(1); opacity: 1; transition: opacity 120ms ease; }
+.hold-confirm-btn.confirmed .hold-confirm-content { color: #ffffff; }
+.hold-confirm-hint {
+  position: absolute;
+  left: calc(100% + 6px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  white-space: nowrap;
+  color: #fff;
+  background-color: rgba(239, 68, 68, 0.9);
+  pointer-events: none;
+  z-index: 5;
+  animation: hold-hint-in 140ms ease-out both;
+}
+@keyframes hold-hint-in {
+  from { opacity: 0; transform: translate(-4px, -50%); }
+  to { opacity: 1; transform: translateY(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hold-confirm-fill { transition-duration: 0.01s; }
+  .hold-confirm-btn.holding .hold-confirm-fill { transition: transform var(--hold-ms, 1200ms) linear; } /* progress is information: keep it */
+  .hold-confirm-hint { animation-duration: 0.01s; }
+}
+
+/* Dropdown options / trigger with an adornment (e.g. theme colour preview) beside the label */
+.combo-box .combo-adornment { display: flex; align-items: center; flex-shrink: 0; padding-right: 4px; }
+.searchable-combo-popup .th-sp-option.has-adornment { display: flex; align-items: center; gap: 10px; }
+.searchable-combo-popup .th-sp-option.has-adornment .th-sp-option-label { flex: 1; min-width: 0; }
+
+/* Theme preview: background / text / selection / cursor colour boxes beside the theme name */
+.theme-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.theme-preview-swatch {
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 2px;
+}
+
+/* Inline rename field (double-click a package name): matches the title text it replaces */
+.editable-name-input {
+  min-width: 120px;
+  max-width: 360px;
+  padding: 1px 6px;
+  box-sizing: border-box;
+  background: var(--bg-primary, #090F22);
+  border: 1px solid var(--accent-cyan, #00adb5);
+  border-radius: 3px;
+  outline: none;
+  font-family: inherit;
+}
+
+/* Custom package order: drag a package by its grip; a cyan line marks where it will land */
+.sort-handle {
+  display: inline-flex;
+  align-items: center;
+  margin-left: -6px;
+  padding: 2px;
+  border-radius: 3px;
+  color: var(--text-secondary, #94a3b8);
+  opacity: 0.45;
+  cursor: grab;
+  transition: opacity 120ms ease, background-color 120ms ease;
+}
+.sortable-item:hover .sort-handle { opacity: 0.9; }
+.sort-handle:hover { background-color: rgba(148, 163, 184, 0.15); }
+.sort-handle:active { cursor: grabbing; }
+.sort-handle.disabled { visibility: hidden; } /* pinned (built-in Default package): keeps the header aligned */
+
+.sortable-item { position: relative; transition: opacity 150ms ease; }
+.sortable-item[data-sort-state='dragging'] { opacity: 0.4; }
+/* Drop marker: centered in the 20px gap between package sections */
+.sortable-item[data-sort-state='drop-before']::before,
+.sortable-item[data-sort-state='drop-after']::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent-cyan, #00adb5);
+  box-shadow: 0 0 6px rgba(0, 173, 181, 0.6);
+  pointer-events: none;
+  animation: sort-marker-in 120ms ease-out both;
+}
+.sortable-item[data-sort-state='drop-before']::before { top: -11px; }
+.sortable-item[data-sort-state='drop-after']::after { bottom: -11px; }
+@keyframes sort-marker-in {
+  from { opacity: 0; transform: scaleX(0.6); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sortable-item[data-sort-state='drop-before']::before,
+  .sortable-item[data-sort-state='drop-after']::after { animation-duration: 0.01s; }
+}

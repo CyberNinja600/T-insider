@@ -186,15 +186,14 @@ public class HighlightLifecycleTest extends BaseUiTest {
     @TestDataSource(id = "TC-6", files = CSV_PATH, targetType = HighlightTestData.class)
     void testDeleteHighlightPackage(HighlightTestData testData) {
         openHighlighterTab();
+        // A plain click must not delete: it only hints that the button has to be held
         highlightsPage.clickOnDeletePackage(testData.getPackageName());
 
-        assertThat(highlightsPage.getDeletePackageModal()).isVisible();
-        assertThat(highlightsPage.getModalComponent().getMessage(highlightsPage.getDeletePackageModal()))
-                .hasText(testData.getExpectedMessage());
+        assertThat(highlightsPage.getDeletePackageHint(testData.getPackageName())).isVisible();
+        assertThat(highlightsPage.getPackageSection(testData.getPackageName())).isVisible();
 
-        highlightsPage.confirmDeletePackage();
+        highlightsPage.holdToDeletePackage(testData.getPackageName());
 
-        assertThat(highlightsPage.getDeletePackageModal()).isHidden();
         assertThat(highlightsPage.getPackageSection(testData.getPackageName())).isHidden();
     }
 }

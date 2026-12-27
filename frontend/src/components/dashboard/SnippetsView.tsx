@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { Snippet, SnippetPackage } from '../../types/models';
 import { Codicon } from '../common/Codicon';
+import { HoldToConfirmButton } from '../common/HoldToConfirmButton';
+import { EditableName } from '../common/EditableName';
+import { useSortableList, DropSide } from '../common/useSortableList';
 import { useContextMenu } from '../common/ContextMenu';
 
 interface SnippetsViewProps {
@@ -9,8 +12,11 @@ interface SnippetsViewProps {
   onAddSnippet: () => void;
   onEditSnippet: (snippet: Snippet) => void;
   onDeleteSnippet: (id: string) => void;
+  onCopySnippet: (snippet: Snippet) => void;
   onAddPackage: () => void;
   onDeletePackage: (id: string) => void;
+  onRenamePackage: (id: string, name: string) => void;
+  onReorderPackages: (draggedId: string, targetId: string, side: DropSide) => void;
 }
 
 export const SnippetsView: React.FC<SnippetsViewProps> = ({
@@ -19,12 +25,17 @@ export const SnippetsView: React.FC<SnippetsViewProps> = ({
   onAddSnippet,
   onEditSnippet,
   onDeleteSnippet,
+  onCopySnippet,
   onAddPackage,
   onDeletePackage,
+  onRenamePackage,
+  onReorderPackages,
 }) => {
   const [search, setSearch] = useState('');
   const [selectedSnippetId, setSelectedSnippetId] = useState<string | null>(null);
   const ctx = useContextMenu();
+  // Drag packages by their grip to set a custom order (saved with the user data)
+  const sortable = useSortableList(onReorderPackages);
 
   const q = search.toLowerCase().trim();
 
@@ -72,23 +83,25 @@ export const SnippetsView: React.FC<SnippetsViewProps> = ({
           if (q && !pkgMatches && pkgSnippets.length === 0) return null;
 
           return (
-            <div key={pkg.id} className="dashboard-package-section">
+            <div key={pkg.id} className="dashboard-package-section sortable-item" {...sortable.itemProps(pkg.id)}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                <Codicon name="folder" size={16} color="var(--accent-cyan)" />
-                <span
-                  title={pkg.name}
-                  style={{ fontSize: 14, fontWeight: 'bold', color: 'var(--text-title)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                >
-                  {pkg.name}
+                <span {...sortable.handleProps(pkg.id)}>
+                  <Codicon name="gripper" size={14} color="inherit" />
                 </span>
-                <button
-                  className="button"
-                  style={{ padding: '2px 5px', height: 20, fontSize: 10, marginLeft: 8, flexShrink: 0 }}
+                <Codicon name="folder" size={16} color="var(--accent-cyan)" />
+                <EditableName
+                  value={pkg.name}
+                  onRename={(name) => onRenamePackage(pkg.id, name)}
+                  style={{ fontSize: 14, fontWeight: 'bold', color: 'var(--text-title)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                />
+                <HoldToConfirmButton
+                  style={{ padding: '2px 8px', height: 20, fontSize: 10, marginLeft: 8, flexShrink: 0 }}
                   title="Delete Package"
-                  onClick={() => onDeletePackage(pkg.id)}
+                  onConfirm={() => onDeletePackage(pkg.id)}
                 >
-                  <Codicon name="trash" size={10} color="var(--accent-red)" />
-                </button>
+                  <Codicon name="trash" size={10} color="inherit" className="hold-confirm-icon" />
+                  <span>Delete</span>
+                </HoldToConfirmButton>
               </div>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 15 }}>
@@ -108,6 +121,7 @@ export const SnippetsView: React.FC<SnippetsViewProps> = ({
                   e,
                   [
                     { label: 'Edit', icon: 'edit', onClick: () => onEditSnippet(s) },
+                    { label: 'Make a Copy', icon: 'copy', onClick: () => onCopySnippet(s) },
                     { label: 'Delete', icon: 'trash', onClick: () => onDeleteSnippet(s.id) },
                   ],
                   () => setSelectedSnippetId(null)
@@ -171,6 +185,7 @@ export const SnippetsView: React.FC<SnippetsViewProps> = ({
                   e,
                   [
                     { label: 'Edit', icon: 'edit', onClick: () => onEditSnippet(s) },
+                    { label: 'Make a Copy', icon: 'copy', onClick: () => onCopySnippet(s) },
                     { label: 'Delete', icon: 'trash', onClick: () => onDeleteSnippet(s.id) },
                   ],
                   () => setSelectedSnippetId(null)
