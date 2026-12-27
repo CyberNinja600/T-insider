@@ -1,0 +1,6 @@
+Test Case ID,Test Case Description,Host Name,Updated Host Name,Host Address,Port,Username,Updated Username,Password,Unknown Search Text,Error Message,Expected Message
+TC-1,Create a remote connection,E2E Remote Host,E2E Remote Host Updated,test.rebex.net,22,e2euser,demo,password,no-such-host-xyz,,
+TC-2,Edit the remote connection,E2E Remote Host,E2E Remote Host Updated,test.rebex.net,22,e2euser,demo,password,no-such-host-xyz,,
+TC-3,Find the connection in access points,E2E Remote Host,E2E Remote Host Updated,test.rebex.net,22,e2euser,demo,password,no-such-host-xyz,,
+TC-4,Connect to the remote connection,E2E Remote Host,E2E Remote Host Updated,test.rebex.net,22,e2euser,demo,password,no-such-host-xyz,,
+TC-5,Delete the remote connection,E2E Remote Host,E2E Remote Host Updated,test.rebex.net,22,e2euser,demo,password,no-such-host-xyz,,"Delete host profile ""E2E Remote Host Updated""? This cannot be undone."

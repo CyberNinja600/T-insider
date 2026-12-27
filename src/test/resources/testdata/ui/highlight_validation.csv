@@ -1,0 +1,4 @@
+Test Case ID,Test Case Description,Package Name,Highlight Name,Pattern,Color,Updated Highlight Name,Updated Pattern,Unknown Search Text,Pattern Error,Corrected Value,Error Message,Expected Message
+TC-1,Blank match pattern should trigger error,,,,#FF8800,,,,Match pattern cannot be blank.,,,
+TC-2,Whitespace only match pattern should trigger error,,,"   ",#FF8800,,,,Match pattern cannot be blank.,,,
+TC-3,Pattern error should clear after typing,,,,#FF8800,,,,Match pattern cannot be blank.,E2EVALID,,

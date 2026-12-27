@@ -37,24 +37,12 @@ public class WordHighlight {
         this.id = id;
     }
 
-    public String getWord() {
-        return word;
-    }
-
     public void setWord(String word) {
         this.word = word;
     }
 
-    public String getColorHex() {
-        return colorHex;
-    }
-
     public void setColorHex(String colorHex) {
         this.colorHex = colorHex;
-    }
-
-    public boolean isCaseInsensitive() {
-        return caseInsensitive;
     }
 
     public void setCaseInsensitive(boolean caseInsensitive) {
@@ -67,10 +55,6 @@ public class WordHighlight {
 
     public void setPackageId(String packageId) {
         this.packageId = packageId;
-    }
-
-    public boolean isRegex() {
-        return regex;
     }
 
     public void setRegex(boolean regex) {

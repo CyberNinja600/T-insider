@@ -1,0 +1,10 @@
+Test Case ID,Test Case Description,Package Name,Package Name Error,Snippet Name,Snippet Command,Snippet Name Error,Snippet Command Error,Corrected Value
+TC-1,Blank package name should trigger error,,Package name cannot be blank.,,,,,
+TC-2,Whitespace only package name should trigger error,"   ",Package name cannot be blank.,,,,,
+TC-3,Package name error should clear after typing,,Package name cannot be blank.,,,,,Valid Package
+TC-4,Blank snippet name should trigger error,,,,uptime,Snippet name cannot be blank.,,
+TC-5,Whitespace only snippet name should trigger error,,,"   ",uptime,Snippet name cannot be blank.,,
+TC-6,Blank snippet command should trigger error,,,Valid Snippet,,,Command script cannot be blank.,
+TC-7,Whitespace only snippet command should trigger error,,,Valid Snippet,"   ",,Command script cannot be blank.,
+TC-8,Blank snippet name and command should trigger both errors,,,,,Snippet name cannot be blank.,Command script cannot be blank.,
+TC-9,Snippet name error should clear after typing,,,,uptime,Snippet name cannot be blank.,,Valid Snippet

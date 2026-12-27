@@ -8,10 +8,17 @@ import com.tinsider.model.Snippet;
 import com.tinsider.model.SnippetPackage;
 import com.tinsider.model.WordHighlight;
 import com.tinsider.model.HighlightPackage;
+import com.tinsider.security.SecretUnavailableException;
+import com.tinsider.security.SecretVault;
+import com.tinsider.util.ActivityLogger;
 
 import java.io.*;
 import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -19,22 +26,66 @@ import java.util.List;
 import java.util.Map;
 
 public class StorageManager {
-    private static final String CONFIG_DIR = "./config";
-    private static final String HOSTS_FILE = CONFIG_DIR + "/hosts.json";
-    private static final String SNIPPETS_FILE = CONFIG_DIR + "/snippets.json";
-    private static final String SETTINGS_FILE = CONFIG_DIR + "/settings.json";
-    private static final String PACKAGES_FILE = CONFIG_DIR + "/packages.json";
-    private static final String HIGHLIGHT_PACKAGES_FILE = CONFIG_DIR + "/highlight_packages.json";
-    private static final String HIGHLIGHTS_FILE = CONFIG_DIR + "/highlights.json";
+    private static final Path CONFIG_PATH = resolveConfigDir();
+    private static final String CONFIG_DIR = CONFIG_PATH.toString();
+    private static final String HOSTS_FILE = CONFIG_PATH.resolve("hosts.json").toString();
+    private static final String SNIPPETS_FILE = CONFIG_PATH.resolve("snippets.json").toString();
+    private static final String SETTINGS_FILE = CONFIG_PATH.resolve("settings.json").toString();
+    private static final String PACKAGES_FILE = CONFIG_PATH.resolve("packages.json").toString();
+    private static final String HIGHLIGHT_PACKAGES_FILE = CONFIG_PATH.resolve("highlight_packages.json").toString();
+    private static final String HIGHLIGHTS_FILE = CONFIG_PATH.resolve("highlights.json").toString();
     private static final Gson gson = new GsonBuilder().setPrettyPrinting().create();
 
     public static final String DEFAULT_PACKAGE_ID = "f5e18c03-9b15-4855-b39a-fa8892dad35f";
     private static final HighlightPackage DEFAULT_PACKAGE;
     private static final List<WordHighlight> DEFAULT_HIGHLIGHTS = new ArrayList<>();
 
+    private static Path resolveConfigDir() {
+        String env = System.getenv("TINSIDER_CONFIG_DIR");
+        if (env != null && !env.isEmpty()) {
+            Path p = Paths.get(env);
+            if (Files.exists(p)) return p.toAbsolutePath().normalize();
+        }
+
+        // 1. Direct "config" relative to working dir
+        Path cwdConfig = Paths.get("config").toAbsolutePath().normalize();
+        if (Files.exists(cwdConfig)) {
+            return cwdConfig;
+        }
+
+        // 2. Parent directory (e.g. if started from inside frontend/ or electron/)
+        Path parentConfig = Paths.get("..", "config").toAbsolutePath().normalize();
+        if (Files.exists(parentConfig)) {
+            return parentConfig;
+        }
+
+        // 3. User directory property
+        String userDir = System.getProperty("user.dir", ".");
+        Path userConfig = Paths.get(userDir, "config").toAbsolutePath().normalize();
+        if (Files.exists(userConfig)) {
+            return userConfig;
+        }
+
+        // 4. Code source protection domain (where classes/jar are located)
+        try {
+            File codeSource = new File(StorageManager.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            File dir = codeSource.isDirectory() ? codeSource : codeSource.getParentFile();
+            while (dir != null) {
+                File candidate = new File(dir, "config");
+                if (candidate.exists() && candidate.isDirectory()) {
+                    return candidate.toPath().toAbsolutePath().normalize();
+                }
+                dir = dir.getParentFile();
+            }
+        } catch (Exception ignored) {}
+
+        return cwdConfig;
+    }
+
     static {
         try {
-            Files.createDirectories(Paths.get(CONFIG_DIR));
+            Files.createDirectories(CONFIG_PATH);
+            System.out.println("[StorageManager] Using config directory: " + CONFIG_DIR);
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -106,16 +157,8 @@ public class StorageManager {
         return false;
     }
 
-    public static List<WordHighlight> getDefaultHighlights() {
-        return new ArrayList<>(DEFAULT_HIGHLIGHTS);
-    }
-
     public static boolean isDefaultPackage(String id) {
         return DEFAULT_PACKAGE_ID.equals(id);
-    }
-
-    public static HighlightPackage getDefaultPackage() {
-        return DEFAULT_PACKAGE;
     }
 
     public static Map<String, String> loadSettings() {
@@ -123,10 +166,12 @@ public class StorageManager {
         if (!file.exists()) {
             return new HashMap<>();
         }
-        try (Reader reader = new FileReader(file)) {
+        try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
             Type mapType = new TypeToken<HashMap<String, String>>(){}.getType();
             Map<String, String> map = gson.fromJson(reader, mapType);
-            return map != null ? map : new HashMap<>();
+            Map<String, String> result = map != null ? map : new HashMap<>();
+            System.out.println("[StorageManager] Loaded " + result.size() + " settings from " + SETTINGS_FILE);
+            return result;
         } catch (Exception e) {
             e.printStackTrace();
             return new HashMap<>();
@@ -134,33 +179,121 @@ public class StorageManager {
     }
 
     public static void saveSettings(Map<String, String> settings) {
-        try (Writer writer = new FileWriter(SETTINGS_FILE)) {
+        try (Writer writer = Files.newBufferedWriter(Paths.get(SETTINGS_FILE), StandardCharsets.UTF_8)) {
             gson.toJson(settings, writer);
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
+    private static final Object HOSTS_LOCK = new Object();
+
+    /**
+     * Hosts as stored. Passwords are in their stored form ({@code enc:v1:...}); use
+     * {@link SecretVault#reveal(String)} to get the plain text, and never send them to the UI.
+     * A file that still holds plain text passwords (older versions) is encrypted here, once.
+     */
     public static List<HostProfile> loadHosts() {
-        File file = new File(HOSTS_FILE);
-        if (!file.exists()) {
-            return new ArrayList<>();
-        }
-        try (Reader reader = new FileReader(file)) {
-            Type listType = new TypeToken<ArrayList<HostProfile>>(){}.getType();
-            List<HostProfile> list = gson.fromJson(reader, listType);
-            return list != null ? list : new ArrayList<>();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ArrayList<>();
+        synchronized (HOSTS_LOCK) {
+            File file = new File(HOSTS_FILE);
+            if (!file.exists()) {
+                return new ArrayList<>();
+            }
+            List<HostProfile> result;
+            try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
+                Type listType = new TypeToken<ArrayList<HostProfile>>(){}.getType();
+                List<HostProfile> list = gson.fromJson(reader, listType);
+                result = list != null ? list : new ArrayList<>();
+                System.out.println("[StorageManager] Loaded " + result.size() + " hosts from " + HOSTS_FILE);
+            } catch (Exception e) {
+                e.printStackTrace();
+                return new ArrayList<>();
+            }
+
+            if (hasPlainPasswords(result)) {
+                migratePlainPasswords(result);
+            }
+            return result;
         }
     }
 
     public static void saveHosts(List<HostProfile> hosts) {
-        try (Writer writer = new FileWriter(HOSTS_FILE)) {
-            gson.toJson(hosts, writer);
+        synchronized (HOSTS_LOCK) {
+            encryptPlainPasswords(hosts);
+            try {
+                writeHostsAtomically(hosts);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    /** Encrypts any plain text host password already in the config (called once at start-up). */
+    public static void migrateHostPasswords() {
+        loadHosts();
+    }
+
+    private static boolean hasPlainPasswords(List<HostProfile> hosts) {
+        for (HostProfile h : hosts) {
+            String p = h.getPassword();
+            if (p != null && !p.isEmpty() && !SecretVault.isEncrypted(p)) return true;
+        }
+        return false;
+    }
+
+    /** Encrypts in place. A password that cannot be encrypted is left as it is, so nothing is lost. */
+    private static boolean encryptPlainPasswords(List<HostProfile> hosts) {
+        boolean changed = false;
+        for (HostProfile h : hosts) {
+            String p = h.getPassword();
+            if (p == null || p.isEmpty() || SecretVault.isEncrypted(p)) continue;
+            try {
+                h.setPassword(SecretVault.encrypt(p));
+                changed = true;
+            } catch (SecretUnavailableException e) {
+                ActivityLogger.logSystemEvent("HOST_PASSWORD_NOT_ENCRYPTED", "A host password could not be encrypted yet: " + e.getMessage());
+            }
+        }
+        return changed;
+    }
+
+    private static void migratePlainPasswords(List<HostProfile> hosts) {
+        List<String> plainBefore = new ArrayList<>();
+        for (HostProfile h : hosts) plainBefore.add(h.getPassword());
+
+        if (!encryptPlainPasswords(hosts)) return;
+
+        try {
+            writeHostsAtomically(hosts);
+            // Make sure every password reads back correctly before we call the migration done
+            for (int i = 0; i < hosts.size(); i++) {
+                String original = plainBefore.get(i);
+                if (original == null || original.isEmpty() || SecretVault.isEncrypted(original)) continue;
+                if (!original.equals(SecretVault.reveal(hosts.get(i).getPassword()))) {
+                    throw new IOException("Encrypted password did not read back correctly");
+                }
+            }
+            ActivityLogger.logSystemEvent("HOST_PASSWORDS_ENCRYPTED", "Saved host passwords were encrypted.");
         } catch (Exception e) {
-            e.printStackTrace();
+            // Put the original passwords back so users notice nothing, and try again next time
+            for (int i = 0; i < hosts.size(); i++) hosts.get(i).setPassword(plainBefore.get(i));
+            try {
+                writeHostsAtomically(hosts);
+            } catch (Exception ignored) {}
+            ActivityLogger.logSystemEvent("HOST_PASSWORD_MIGRATION_FAILED", "Could not encrypt saved passwords: " + e.getMessage());
+        }
+    }
+
+    private static void writeHostsAtomically(List<HostProfile> hosts) throws IOException {
+        Path target = Paths.get(HOSTS_FILE);
+        Path tmp = target.resolveSibling(target.getFileName() + ".tmp");
+        try (Writer writer = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
+            gson.toJson(hosts, writer);
+        }
+        try {
+            Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
@@ -169,10 +302,12 @@ public class StorageManager {
         if (!file.exists()) {
             return new ArrayList<>();
         }
-        try (Reader reader = new FileReader(file)) {
+        try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
             Type listType = new TypeToken<ArrayList<Snippet>>(){}.getType();
             List<Snippet> list = gson.fromJson(reader, listType);
-            return list != null ? list : new ArrayList<>();
+            List<Snippet> result = list != null ? list : new ArrayList<>();
+            System.out.println("[StorageManager] Loaded " + result.size() + " snippets from " + SNIPPETS_FILE);
+            return result;
         } catch (Exception e) {
             e.printStackTrace();
             return new ArrayList<>();
@@ -180,7 +315,7 @@ public class StorageManager {
     }
 
     public static void saveSnippets(List<Snippet> snippets) {
-        try (Writer writer = new FileWriter(SNIPPETS_FILE)) {
+        try (Writer writer = Files.newBufferedWriter(Paths.get(SNIPPETS_FILE), StandardCharsets.UTF_8)) {
             gson.toJson(snippets, writer);
         } catch (Exception e) {
             e.printStackTrace();
@@ -192,10 +327,12 @@ public class StorageManager {
         if (!file.exists()) {
             return new ArrayList<>();
         }
-        try (Reader reader = new FileReader(file)) {
+        try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
             Type listType = new TypeToken<ArrayList<SnippetPackage>>(){}.getType();
             List<SnippetPackage> list = gson.fromJson(reader, listType);
-            return list != null ? list : new ArrayList<>();
+            List<SnippetPackage> result = list != null ? list : new ArrayList<>();
+            System.out.println("[StorageManager] Loaded " + result.size() + " snippet packages from " + PACKAGES_FILE);
+            return result;
         } catch (Exception e) {
             e.printStackTrace();
             return new ArrayList<>();
@@ -203,7 +340,7 @@ public class StorageManager {
     }
 
     public static void savePackages(List<SnippetPackage> packages) {
-        try (Writer writer = new FileWriter(PACKAGES_FILE)) {
+        try (Writer writer = Files.newBufferedWriter(Paths.get(PACKAGES_FILE), StandardCharsets.UTF_8)) {
             gson.toJson(packages, writer);
         } catch (Exception e) {
             e.printStackTrace();
@@ -224,7 +361,7 @@ public class StorageManager {
             cachedHighlights = new ArrayList<>(list);
             return list;
         }
-        try (Reader reader = new FileReader(file)) {
+        try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
             Type listType = new TypeToken<ArrayList<WordHighlight>>(){}.getType();
             List<WordHighlight> loaded = gson.fromJson(reader, listType);
             if (loaded != null) {
@@ -235,6 +372,7 @@ public class StorageManager {
                 }
             }
             cachedHighlights = new ArrayList<>(list);
+            System.out.println("[StorageManager] Loaded " + cachedHighlights.size() + " highlights from " + HIGHLIGHTS_FILE);
             return list;
         } catch (Exception e) {
             e.printStackTrace();
@@ -252,7 +390,7 @@ public class StorageManager {
                 }
             }
         }
-        try (Writer writer = new FileWriter(HIGHLIGHTS_FILE)) {
+        try (Writer writer = Files.newBufferedWriter(Paths.get(HIGHLIGHTS_FILE), StandardCharsets.UTF_8)) {
             gson.toJson(toSave, writer);
             cachedHighlights = new ArrayList<>(highlights != null ? highlights : DEFAULT_HIGHLIGHTS);
         } catch (Exception e) {
@@ -268,7 +406,7 @@ public class StorageManager {
         if (!file.exists()) {
             return list;
         }
-        try (Reader reader = new FileReader(file)) {
+        try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
             Type listType = new TypeToken<ArrayList<HighlightPackage>>(){}.getType();
             List<HighlightPackage> loaded = gson.fromJson(reader, listType);
             if (loaded != null) {
@@ -278,6 +416,7 @@ public class StorageManager {
                     }
                 }
             }
+            System.out.println("[StorageManager] Loaded " + list.size() + " highlight packages from " + HIGHLIGHT_PACKAGES_FILE);
             return list;
         } catch (Exception e) {
             e.printStackTrace();
@@ -294,7 +433,7 @@ public class StorageManager {
                 }
             }
         }
-        try (Writer writer = new FileWriter(HIGHLIGHT_PACKAGES_FILE)) {
+        try (Writer writer = Files.newBufferedWriter(Paths.get(HIGHLIGHT_PACKAGES_FILE), StandardCharsets.UTF_8)) {
             gson.toJson(toSave, writer);
         } catch (Exception e) {
             e.printStackTrace();
