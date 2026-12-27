@@ -23,7 +23,7 @@
 
   --titlebar-height: 36px;
   --toolbar-height: 46px;
-  --navrail-width: 120px;
+  --navrail-width: 148px; /* fits icon + "Access Points" in the nav pill */
   --sidebar-width: 240px;
 }
 
