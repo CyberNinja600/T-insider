@@ -33,6 +33,7 @@ export const CODI_MAP = {
   reset: '\uEAE2',
   editAlt: '\uEC68',
   copy: '\uEBCC',
+  gripper: '\uEB04',
 };
 
 export type CodiconName = keyof typeof CODI_MAP;

@@ -1094,3 +1094,47 @@ button.button.hold-confirm-btn.confirmed {
   outline: none;
   font-family: inherit;
 }
+
+/* Custom package order: drag a package by its grip; a cyan line marks where it will land */
+.sort-handle {
+  display: inline-flex;
+  align-items: center;
+  margin-left: -6px;
+  padding: 2px;
+  border-radius: 3px;
+  color: var(--text-secondary, #94a3b8);
+  opacity: 0.45;
+  cursor: grab;
+  transition: opacity 120ms ease, background-color 120ms ease;
+}
+.sortable-item:hover .sort-handle { opacity: 0.9; }
+.sort-handle:hover { background-color: rgba(148, 163, 184, 0.15); }
+.sort-handle:active { cursor: grabbing; }
+.sort-handle.disabled { visibility: hidden; } /* pinned (built-in Default package): keeps the header aligned */
+
+.sortable-item { position: relative; transition: opacity 150ms ease; }
+.sortable-item[data-sort-state='dragging'] { opacity: 0.4; }
+/* Drop marker: centered in the 20px gap between package sections */
+.sortable-item[data-sort-state='drop-before']::before,
+.sortable-item[data-sort-state='drop-after']::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent-cyan, #00adb5);
+  box-shadow: 0 0 6px rgba(0, 173, 181, 0.6);
+  pointer-events: none;
+  animation: sort-marker-in 120ms ease-out both;
+}
+.sortable-item[data-sort-state='drop-before']::before { top: -11px; }
+.sortable-item[data-sort-state='drop-after']::after { bottom: -11px; }
+@keyframes sort-marker-in {
+  from { opacity: 0; transform: scaleX(0.6); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sortable-item[data-sort-state='drop-before']::before,
+  .sortable-item[data-sort-state='drop-after']::after { animation-duration: 0.01s; }
+}

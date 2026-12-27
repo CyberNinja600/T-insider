@@ -17,6 +17,7 @@ import { focusTerminal } from './components/terminal/XtermView';
 import { applyTheme } from './utils/themeApplicator';
 import { isDefaultHighlight, isDefaultPackage } from './utils/defaults';
 import { copyName } from './utils/copyName';
+import { moveId, DropSide } from './components/common/useSortableList';
 import {
   HostProfile,
   Snippet,
@@ -421,6 +422,36 @@ export const App: React.FC = () => {
     }
   };
 
+  // Custom package order (drag packages by their grip): update right away, save, roll back if saving fails
+  const handleReorderSnippetPackages = async (draggedId: string, targetId: string, side: DropSide) => {
+    const before = packages;
+    const order = moveId(before.map((p) => p.id), draggedId, targetId, side);
+    const byId = new Map(before.map((p) => [p.id, p]));
+    setPackages(order.map((id) => byId.get(id)!).filter(Boolean));
+    try {
+      await api.reorderPackages(order);
+    } catch {
+      setPackages(before);
+    }
+  };
+
+  const handleReorderHighlightPackages = async (draggedId: string, targetId: string, side: DropSide) => {
+    const before = highlightPackages;
+    const dragged = before.find((p) => p.id === draggedId);
+    if (!dragged || isDefaultPackage(dragged)) return; // the built-in Default package stays first
+    let order = moveId(before.map((p) => p.id), draggedId, targetId, side);
+    // Keep Default pinned at the top whatever the drop position
+    const defaults = before.filter((p) => isDefaultPackage(p)).map((p) => p.id);
+    order = [...defaults, ...order.filter((id) => !defaults.includes(id))];
+    const byId = new Map(before.map((p) => [p.id, p]));
+    setHighlightPackages(order.map((id) => byId.get(id)!).filter(Boolean));
+    try {
+      await api.reorderHighlightPackages(order.filter((id) => !defaults.includes(id)));
+    } catch {
+      setHighlightPackages(before);
+    }
+  };
+
   // Package delete buttons are hold-to-confirm (HoldToConfirmButton): the hold is the confirmation, no modal
   const handleDeleteSnippetPackage = async (id: string) => {
     await api.deletePackage(id);
@@ -587,6 +618,7 @@ export const App: React.FC = () => {
                 }}
                 onDeletePackage={handleDeleteSnippetPackage}
                 onRenamePackage={handleRenameSnippetPackage}
+                onReorderPackages={handleReorderSnippetPackages}
                 onLaunchShell={handleLaunchShell}
                 onAddHighlight={() => {
                   setEditingHighlight(null);
@@ -604,6 +636,7 @@ export const App: React.FC = () => {
                 }}
                 onDeleteHighlightPackage={handleDeleteHighlightPackage}
                 onRenameHighlightPackage={handleRenameHighlightPackage}
+                onReorderHighlightPackages={handleReorderHighlightPackages}
                 onOpenSession={(tabId) => {
                   setActiveTabId(tabId);
                   const tab = tabs.find((t) => t.id === tabId);

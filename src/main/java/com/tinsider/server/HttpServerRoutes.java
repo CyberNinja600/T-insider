@@ -26,6 +26,24 @@ public class HttpServerRoutes {
         return json;
     }
 
+    /**
+     * Custom (drag & drop) package order: items listed in {@code orderedIds} come first, in that order; anything
+     * not listed (e.g. created meanwhile) keeps its relative order at the end, so a stale client never drops data.
+     */
+    private static <T> List<T> reorderById(List<T> items, String[] orderedIds, java.util.function.Function<T, String> idOf) {
+        Map<String, T> byId = new LinkedHashMap<>();
+        for (T item : items) byId.put(idOf.apply(item), item);
+        List<T> ordered = new ArrayList<>();
+        if (orderedIds != null) {
+            for (String id : orderedIds) {
+                T item = byId.remove(id);
+                if (item != null) ordered.add(item);
+            }
+        }
+        ordered.addAll(byId.values());
+        return ordered;
+    }
+
     public static void register(Javalin app) {
         // Status & Health
         app.get("/api/status", ctx -> {
@@ -145,6 +163,14 @@ public class HttpServerRoutes {
             ctx.result(gson.toJson(pkg)).contentType("application/json");
         });
 
+        // Custom package order (body: ordered list of package ids)
+        app.post("/api/packages/order", ctx -> {
+            String[] ids = gson.fromJson(ctx.body(), String[].class);
+            List<SnippetPackage> ordered = reorderById(StorageManager.loadPackages(), ids, SnippetPackage::getId);
+            StorageManager.savePackages(ordered);
+            ctx.result(gson.toJson(ordered)).contentType("application/json");
+        });
+
         app.delete("/api/packages/{id}", ctx -> {
             String id = ctx.pathParam("id");
             List<SnippetPackage> list = new ArrayList<>(StorageManager.loadPackages());
@@ -201,6 +227,15 @@ public class HttpServerRoutes {
             if (idx >= 0) list.set(idx, pkg); else list.add(pkg);
             StorageManager.saveHighlightPackages(list);
             ctx.result(gson.toJson(pkg)).contentType("application/json");
+        });
+
+        // Custom highlight package order (body: ordered ids). The built-in Default package always stays first:
+        // it is not stored in the file and loadHighlightPackages() puts it in front.
+        app.post("/api/highlight-packages/order", ctx -> {
+            String[] ids = gson.fromJson(ctx.body(), String[].class);
+            List<HighlightPackage> ordered = reorderById(StorageManager.loadHighlightPackages(), ids, HighlightPackage::getId);
+            StorageManager.saveHighlightPackages(ordered);
+            ctx.result(gson.toJson(StorageManager.loadHighlightPackages())).contentType("application/json");
         });
 
         app.delete("/api/highlight-packages/{id}", ctx -> {

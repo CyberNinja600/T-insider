@@ -1,4 +1,5 @@
 import React from 'react';
+import { DropSide } from '../common/useSortableList';
 import { ConnectionsView } from './ConnectionsView';
 import { SnippetsView } from './SnippetsView';
 import { TerminalsView } from './TerminalsView';
@@ -36,6 +37,7 @@ interface DashboardContainerProps {
   onAddPackage: () => void;
   onDeletePackage: (id: string) => void;
   onRenamePackage: (id: string, name: string) => void;
+  onReorderPackages: (draggedId: string, targetId: string, side: DropSide) => void;
 
   onLaunchShell: (shellName: string) => void;
 
@@ -46,6 +48,7 @@ interface DashboardContainerProps {
   onAddHighlightPackage: () => void;
   onDeleteHighlightPackage: (id: string) => void;
   onRenameHighlightPackage: (id: string, name: string) => void;
+  onReorderHighlightPackages: (draggedId: string, targetId: string, side: DropSide) => void;
 
   onOpenSession: (tabId: string) => void;
   onCloseSession: (tabId: string) => void;
@@ -71,6 +74,7 @@ export const DashboardContainer: React.FC<DashboardContainerProps> = ({
   onAddPackage,
   onDeletePackage,
   onRenamePackage,
+  onReorderPackages,
   onLaunchShell,
   onAddHighlight,
   onEditHighlight,
@@ -79,6 +83,7 @@ export const DashboardContainer: React.FC<DashboardContainerProps> = ({
   onAddHighlightPackage,
   onDeleteHighlightPackage,
   onRenameHighlightPackage,
+  onReorderHighlightPackages,
   onOpenSession,
   onCloseSession,
 }) => {
@@ -106,6 +111,7 @@ export const DashboardContainer: React.FC<DashboardContainerProps> = ({
           onAddPackage={onAddPackage}
           onDeletePackage={onDeletePackage}
           onRenamePackage={onRenamePackage}
+          onReorderPackages={onReorderPackages}
         />
       )}
       {currentTab === 'terminals' && (
@@ -126,6 +132,7 @@ export const DashboardContainer: React.FC<DashboardContainerProps> = ({
           onAddPackage={onAddHighlightPackage}
           onDeletePackage={onDeleteHighlightPackage}
           onRenamePackage={onRenameHighlightPackage}
+          onReorderPackages={onReorderHighlightPackages}
         />
       )}
     </div>

@@ -3,6 +3,7 @@ import { Snippet, SnippetPackage } from '../../types/models';
 import { Codicon } from '../common/Codicon';
 import { HoldToConfirmButton } from '../common/HoldToConfirmButton';
 import { EditableName } from '../common/EditableName';
+import { useSortableList, DropSide } from '../common/useSortableList';
 import { useContextMenu } from '../common/ContextMenu';
 
 interface SnippetsViewProps {
@@ -15,6 +16,7 @@ interface SnippetsViewProps {
   onAddPackage: () => void;
   onDeletePackage: (id: string) => void;
   onRenamePackage: (id: string, name: string) => void;
+  onReorderPackages: (draggedId: string, targetId: string, side: DropSide) => void;
 }
 
 export const SnippetsView: React.FC<SnippetsViewProps> = ({
@@ -27,10 +29,13 @@ export const SnippetsView: React.FC<SnippetsViewProps> = ({
   onAddPackage,
   onDeletePackage,
   onRenamePackage,
+  onReorderPackages,
 }) => {
   const [search, setSearch] = useState('');
   const [selectedSnippetId, setSelectedSnippetId] = useState<string | null>(null);
   const ctx = useContextMenu();
+  // Drag packages by their grip to set a custom order (saved with the user data)
+  const sortable = useSortableList(onReorderPackages);
 
   const q = search.toLowerCase().trim();
 
@@ -78,8 +83,11 @@ export const SnippetsView: React.FC<SnippetsViewProps> = ({
           if (q && !pkgMatches && pkgSnippets.length === 0) return null;
 
           return (
-            <div key={pkg.id} className="dashboard-package-section">
+            <div key={pkg.id} className="dashboard-package-section sortable-item" {...sortable.itemProps(pkg.id)}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                <span {...sortable.handleProps(pkg.id)}>
+                  <Codicon name="gripper" size={14} color="inherit" />
+                </span>
                 <Codicon name="folder" size={16} color="var(--accent-cyan)" />
                 <EditableName
                   value={pkg.name}
