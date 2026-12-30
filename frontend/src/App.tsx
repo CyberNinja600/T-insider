@@ -12,7 +12,8 @@ import { PackageModal } from './components/modals/PackageModal';
 import { ConfirmModal } from './components/modals/ConfirmModal';
 import { SettingsModal } from './components/modals/SettingsModal';
 import { WhatsNewModal } from './components/modals/WhatsNewModal';
-import { APP_VERSION, RELEASE_NOTES } from './data/releaseNotes';
+import { RELEASE_NOTES } from './data/releaseNotes';
+import { APP_VERSION } from './utils/appVersion';
 import { api } from './api/client';
 import { TerminalSocket } from './api/terminalSocket';
 import { focusTerminal } from './components/terminal/XtermView';
@@ -155,7 +156,7 @@ export const App: React.FC = () => {
 
       // First launch of this version: show its notes once. Skipped when the settings could not be read, so
       // saving cannot overwrite them. Marked as seen right away: closing the app now must not bring it back.
-      if (savedSettings && savedSettings.lastSeenVersion !== APP_VERSION && RELEASE_NOTES.some((r) => r.version === APP_VERSION)) {
+      if (savedSettings && savedSettings.lastSeenVersion !== APP_VERSION && RELEASE_NOTES.length > 0) {
         setIsWhatsNewOpen(true);
         api.saveSettings({ ...savedSettings, lastSeenVersion: APP_VERSION }).catch(() => {});
       }

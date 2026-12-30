@@ -5,7 +5,7 @@ import { Codicon } from '../common/Codicon';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { SearchableSelect } from '../common/SearchableSelect';
 import { ThemePreview } from '../common/ThemePreview';
-import { APP_VERSION } from '../../data/releaseNotes';
+import { APP_VERSION } from '../../utils/appVersion';
 
 interface SettingsModalProps {
   isOpen: boolean;
