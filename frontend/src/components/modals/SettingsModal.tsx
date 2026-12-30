@@ -5,6 +5,7 @@ import { Codicon } from '../common/Codicon';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { SearchableSelect } from '../common/SearchableSelect';
 import { ThemePreview } from '../common/ThemePreview';
+import { APP_VERSION } from '../../data/releaseNotes';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ interface SettingsModalProps {
   onToggleGradients: (enabled: boolean) => void;
   autoEnterSnippet: boolean;
   onToggleAutoEnter: (enabled: boolean) => void;
+  onShowWhatsNew: () => void;
 }
 
 const SettingsModalBase: React.FC<SettingsModalProps> = ({
@@ -28,6 +30,7 @@ const SettingsModalBase: React.FC<SettingsModalProps> = ({
   onToggleGradients,
   autoEnterSnippet,
   onToggleAutoEnter,
+  onShowWhatsNew,
 }) => {
   if (!isOpen) return null;
 
@@ -102,6 +105,10 @@ const SettingsModalBase: React.FC<SettingsModalProps> = ({
         </div>
 
         <div className="modal-footer">
+          <span style={{ marginRight: 'auto', alignSelf: 'center', fontSize: 11, color: 'var(--text-secondary)' }}>{APP_VERSION}</span>
+          <button type="button" className="button" onClick={onShowWhatsNew}>
+            What's New
+          </button>
           <button className="button" onClick={onClose} style={{ minWidth: 70 }}>
             Close
           </button>

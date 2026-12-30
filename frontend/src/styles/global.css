@@ -1238,3 +1238,9 @@ button.button.hold-confirm-btn.confirmed {
   .sortable-item[data-sort-state='drop-before']::before,
   .sortable-item[data-sort-state='drop-after']::after { animation-duration: 0.01s; }
 }
+
+/* "What's New" dialog */
+.whats-new-list { max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+.whats-new-list:focus-visible { outline-offset: -2px; }
+.whats-new-list h4 { font-size: 13px; margin-bottom: 6px; }
+.whats-new-list ul { padding-left: 18px; line-height: 1.6; }

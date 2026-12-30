@@ -11,6 +11,8 @@ import { HighlightModal } from './components/modals/HighlightModal';
 import { PackageModal } from './components/modals/PackageModal';
 import { ConfirmModal } from './components/modals/ConfirmModal';
 import { SettingsModal } from './components/modals/SettingsModal';
+import { WhatsNewModal } from './components/modals/WhatsNewModal';
+import { APP_VERSION, RELEASE_NOTES } from './data/releaseNotes';
 import { api } from './api/client';
 import { TerminalSocket } from './api/terminalSocket';
 import { focusTerminal } from './components/terminal/XtermView';
@@ -113,6 +115,7 @@ export const App: React.FC = () => {
   const [packageModalType, setPackageModalType] = useState<'snippet' | 'highlight'>('snippet');
 
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+  const [isWhatsNewOpen, setIsWhatsNewOpen] = useState(false);
 
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -138,7 +141,7 @@ export const App: React.FC = () => {
   // Load Initial Data
   const loadInitialData = async () => {
     try {
-      const [h, sn, pk, hl, hp, sh, th, setts] = await Promise.all([
+      const [h, sn, pk, hl, hp, sh, th, savedSettings] = await Promise.all([
         api.getHosts().catch(() => []),
         api.getSnippets().catch(() => []),
         api.getPackages().catch(() => []),
@@ -146,8 +149,16 @@ export const App: React.FC = () => {
         api.getHighlightPackages().catch(() => []),
         api.getShells().catch(() => []),
         api.getThemes().catch(() => []),
-        api.getSettings().catch(() => ({}) as Record<string, string>),
+        api.getSettings().catch(() => null),
       ]);
+      const setts: Record<string, string> = savedSettings ?? {};
+
+      // First launch of this version: show its notes once. Skipped when the settings could not be read, so
+      // saving cannot overwrite them. Marked as seen right away: closing the app now must not bring it back.
+      if (savedSettings && savedSettings.lastSeenVersion !== APP_VERSION && RELEASE_NOTES.some((r) => r.version === APP_VERSION)) {
+        setIsWhatsNewOpen(true);
+        api.saveSettings({ ...savedSettings, lastSeenVersion: APP_VERSION }).catch(() => {});
+      }
 
       setHosts(h);
       setSnippets(sn);
@@ -757,7 +768,11 @@ export const App: React.FC = () => {
         onToggleGradients={handleToggleGradients}
         autoEnterSnippet={autoEnterSnippet}
         onToggleAutoEnter={handleToggleAutoEnter}
+        onShowWhatsNew={() => setIsWhatsNewOpen(true)}
       />
+
+      {/* After Settings: it opens on top of it */}
+      <WhatsNewModal isOpen={isWhatsNewOpen} onClose={() => setIsWhatsNewOpen(false)} />
     </div>
   );
 };
