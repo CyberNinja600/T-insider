@@ -34,6 +34,15 @@ export const CODI_MAP = {
   editAlt: '\uEC68',
   copy: '\uEBCC',
   gripper: '\uEB04',
+  sparkle: '\uEC10',
+  rocket: '\uEB44',
+  palette: '\uEB5C',
+  target: '\uEBF8',
+  keyboard: '\uEA65',
+  swap: '\uEBCB',
+  lock: '\uEA75',
+  compass: '\uEBD5',
+  bug: '\uEAAF',
 };
 
 export type CodiconName = keyof typeof CODI_MAP;

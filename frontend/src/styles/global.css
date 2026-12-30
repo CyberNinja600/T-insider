@@ -1238,3 +1238,105 @@ button.button.hold-confirm-btn.confirmed {
   .sortable-item[data-sort-state='drop-before']::before,
   .sortable-item[data-sort-state='drop-after']::after { animation-duration: 0.01s; }
 }
+
+/* "What's New" dialog. Shown once per release, so it gets more flourish than everyday UI.
+   Accent = the theme's cursor colour. */
+.whats-new {
+  --wn-accent: var(--terminal-cursor, var(--accent-cyan));
+  width: 540px;
+  overflow: hidden;
+}
+.whats-new-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 24px 20px;
+  border-bottom: 1px solid color-mix(in srgb, var(--wn-accent) 24%, transparent);
+}
+.whats-new-hero h2 { font-size: 22px; letter-spacing: -0.2px; margin-bottom: 5px; }
+.whats-new-hero .title-btn-close { position: absolute; top: 0; right: 0; }
+.whats-new-emblem {
+  width: 54px;
+  height: 54px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  color: var(--wn-accent);
+  background: color-mix(in srgb, var(--wn-accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--wn-accent) 45%, transparent);
+  animation: whats-new-pop 420ms cubic-bezier(0.23, 1, 0.32, 1) 80ms both;
+}
+.whats-new-version {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-title);
+  background: color-mix(in srgb, var(--wn-accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--wn-accent) 35%, transparent);
+}
+.whats-new .whats-new-list { max-height: 52vh; overflow-y: auto; margin: 6px 6px 0 0; padding: 4px 8px 4px 14px; }
+.whats-new-list:focus-visible { outline-offset: -2px; }
+.whats-new-item {
+  display: flex;
+  gap: 14px;
+  padding: 10px;
+  border-radius: 10px;
+  animation: whats-new-rise 300ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation-delay: calc(120ms + var(--i) * 45ms);
+}
+@media (hover: hover) and (pointer: fine) {
+  .whats-new-item { transition: background-color 150ms ease; }
+  .whats-new-item:hover { background-color: color-mix(in srgb, var(--wn-accent) 8%, transparent); }
+}
+.whats-new-icon {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  color: var(--wn-accent);
+  background: linear-gradient(145deg,
+    color-mix(in srgb, var(--wn-accent) 24%, transparent),
+    color-mix(in srgb, var(--wn-accent) 6%, transparent));
+  border: 1px solid color-mix(in srgb, var(--wn-accent) 30%, transparent);
+}
+.whats-new-item h3 { font-size: 13px; margin-bottom: 2px; }
+.whats-new-item p { color: var(--text-secondary); line-height: 1.5; }
+.whats-new-keys { display: flex; gap: 4px; margin-top: 6px; }
+.whats-new-keys kbd {
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-title);
+  background: color-mix(in srgb, var(--text-title) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text-title) 22%, transparent);
+  border-bottom-width: 2px;
+}
+.whats-new .modal-footer { justify-content: stretch; padding: 12px 24px 18px !important; }
+/* !important + extra specificity: the theme injects `.button` colours with !important */
+button.button.whats-new-cta {
+  width: 100%;
+  height: 34px;
+  font-weight: 700;
+  border-radius: 8px;
+  color: var(--bg-primary) !important;
+  background-color: var(--wn-accent) !important;
+  border-color: var(--wn-accent) !important;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), filter 150ms ease;
+}
+button.button.whats-new-cta:hover { filter: brightness(1.08); }
+button.button.whats-new-cta:active { transform: scale(0.97); }
+@keyframes whats-new-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes whats-new-pop { from { opacity: 0; transform: scale(0.9); } }
+@keyframes whats-new-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .whats-new .whats-new-item, .whats-new .whats-new-emblem { animation-name: whats-new-fade; }
+}
