@@ -207,7 +207,8 @@ if [ -x "${SCRIPT_DIR}/node_modules/.bin/electron" ]; then
         echo "[WARN] Running as root - launching Electron with --no-sandbox."
         ELECTRON_FLAGS="--no-sandbox"
     fi
-    "${SCRIPT_DIR}/node_modules/.bin/electron" $ELECTRON_FLAGS "${SCRIPT_DIR}/electron/main.cjs" &
+    # Tell Electron the backend is already starting, so it waits for it instead of starting another one
+    TINSIDER_BACKEND_STARTED=1 "${SCRIPT_DIR}/node_modules/.bin/electron" $ELECTRON_FLAGS "${SCRIPT_DIR}/electron/main.cjs" &
 else
     echo "[ERROR] The Electron desktop runtime is not installed (npm install may have failed)."
     echo "        See logs/npm-install.log, fix the problem and start T-Insider again."
