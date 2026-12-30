@@ -189,6 +189,7 @@ const LeafView: React.FC<SplitPaneViewProps & { node: Extract<LayoutNode, { type
         position: 'relative',
       }}
       ref={leafRef}
+      data-pane-id={pane.id}
       className={`terminal-leaf${hovered ? ' show-actions' : ''}`}
       onClick={() => onFocusPane(pane.id)}
     >

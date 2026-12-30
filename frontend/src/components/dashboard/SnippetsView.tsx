@@ -5,6 +5,7 @@ import { HoldToConfirmButton } from '../common/HoldToConfirmButton';
 import { EditableName } from '../common/EditableName';
 import { useSortableList, DropSide } from '../common/useSortableList';
 import { useContextMenu } from '../common/ContextMenu';
+import { keyActivate } from '../../utils/keyboard';
 
 interface SnippetsViewProps {
   snippets: Snippet[];
@@ -114,6 +115,7 @@ export const SnippetsView: React.FC<SnippetsViewProps> = ({
                       key={s.id}
                       className={`snippet-card ${isSelected ? 'selected' : ''}`}
                       onClick={() => setSelectedSnippetId(s.id)}
+                      {...keyActivate(() => onEditSnippet(s), () => setSelectedSnippetId(s.id))}
                       onDoubleClick={() => onEditSnippet(s)}
                       onContextMenu={(e) => {
                 setSelectedSnippetId(s.id);
@@ -178,6 +180,7 @@ export const SnippetsView: React.FC<SnippetsViewProps> = ({
                       key={s.id}
                       className={`snippet-card ${isSelected ? 'selected' : ''}`}
                       onClick={() => setSelectedSnippetId(s.id)}
+                      {...keyActivate(() => onEditSnippet(s), () => setSelectedSnippetId(s.id))}
                       onDoubleClick={() => onEditSnippet(s)}
                       onContextMenu={(e) => {
                 setSelectedSnippetId(s.id);

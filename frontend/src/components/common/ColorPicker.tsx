@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { keyActivate } from '../../utils/keyboard';
 
 interface ColorPickerProps {
   value: string;
@@ -70,6 +71,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, prese
   const [hexText, setHexText] = useState(value);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
+  const openedByKeyboard = useRef(false);
 
   // Follow outside changes (preset click, typed hex in the form) without fighting the drag
   useEffect(() => {
@@ -100,6 +102,10 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, prese
   }, [open]);
 
   useEffect(() => {
+    if (open && openedByKeyboard.current) popupRef.current?.querySelector('input')?.focus();
+  }, [open]);
+
+  useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node;
@@ -109,6 +115,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, prese
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
+        if (popupRef.current?.contains(document.activeElement)) triggerRef.current?.focus();
         setOpen(false);
       }
     };
@@ -131,11 +138,27 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, prese
         className="color-picker-swatch"
         style={{ backgroundColor: HEX_RE.test(value) ? value : 'transparent' }}
         aria-label="Pick colour"
-        onClick={() => (open ? setOpen(false) : openPopup())}
+        onClick={(e) => {
+          openedByKeyboard.current = e.detail === 0; // Enter / Space clicks have no click count
+          if (open) setOpen(false);
+          else openPopup();
+        }}
       />
       {open &&
         createPortal(
-          <div ref={popupRef} className="color-picker-popup" style={{ left: pos.left, top: pos.top }}>
+          <div
+            ref={popupRef}
+            className="color-picker-popup"
+            style={{ left: pos.left, top: pos.top }}
+            onKeyDown={(e) => {
+              if (e.key !== 'Tab') return;
+              const items = popupRef.current!.querySelectorAll('input, [tabindex]');
+              if (document.activeElement !== items[e.shiftKey ? 0 : items.length - 1]) return;
+              e.preventDefault();
+              setOpen(false);
+              triggerRef.current?.focus();
+            }}
+          >
             <div
               className="color-picker-area"
               style={{ backgroundColor: `hsl(${hsv.h}, 100%, 50%)` }}
@@ -168,7 +191,11 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, prese
                     key={c}
                     className={`color-picker-preset${value.toUpperCase() === c.toUpperCase() ? ' selected' : ''}`}
                     style={{ backgroundColor: c }}
+                    role="button"
+                    aria-label={`Colour ${c}`}
+                    aria-pressed={value.toUpperCase() === c.toUpperCase()}
                     onClick={() => onChange(c)}
+                    {...keyActivate(() => onChange(c))}
                   />
                 ))}
               </div>

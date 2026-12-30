@@ -5,6 +5,7 @@ import { isDefaultHighlight } from '../../utils/defaults';
 import { useContextMenu } from '../common/ContextMenu';
 import { Collapse } from '../common/Collapse';
 import { beginSplitAnimation } from '../../utils/splitAnimation';
+import { keyActivate } from '../../utils/keyboard';
 
 /** Show / hide duration of the sidebar (keep in sync with `.sidebar-shell` in global.css). */
 const SIDEBAR_ANIMATION_MS = 180;
@@ -180,6 +181,9 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
                   <div
                     className="snippet-pkg-header"
                     onClick={() => toggleSnippetGroup('pkg:' + pkg.id)}
+                    role="button"
+                    aria-expanded={q !== '' || !collapsedSnippetGroups.has('pkg:' + pkg.id)}
+                    {...keyActivate(() => toggleSnippetGroup('pkg:' + pkg.id))}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -208,6 +212,7 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
                           className="snippet-card"
                           style={{ width: '100%', position: 'relative' }}
                           onDoubleClick={() => onEditSnippet(s)}
+                          {...keyActivate(() => onEditSnippet(s))}
                           onContextMenu={(e) => ctx.open(e, [
                               { label: 'Edit', icon: 'editAlt', onClick: () => onEditSnippet(s) },
                               { label: 'Make a Copy', icon: 'copy', onClick: () => onCopySnippet?.(s) },
@@ -268,6 +273,9 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
                   <div
                     className="snippet-pkg-header"
                     onClick={() => toggleSnippetGroup('standalone')}
+                    role="button"
+                    aria-expanded={q !== '' || !collapsedSnippetGroups.has('standalone')}
+                    {...keyActivate(() => toggleSnippetGroup('standalone'))}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -296,6 +304,7 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
                           className="snippet-card"
                           style={{ width: '100%', position: 'relative' }}
                           onDoubleClick={() => onEditSnippet(s)}
+                          {...keyActivate(() => onEditSnippet(s))}
                           onContextMenu={(e) => ctx.open(e, [
                               { label: 'Edit', icon: 'editAlt', onClick: () => onEditSnippet(s) },
                               { label: 'Make a Copy', icon: 'copy', onClick: () => onCopySnippet?.(s) },
@@ -367,7 +376,13 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
                 const expanded = q !== '' || expandedGroups.has(g.key);
                 return (
                   <div key={g.key} className={`package-titled-pane sidebar-package-card ${expanded ? 'expanded' : ''}${allActive ? ' all-active' : partial ? ' partial-active' : ''}`}>
-                    <div className="pkg-title" onClick={() => toggleExpanded(g.key)}>
+                    <div
+                      className="pkg-title"
+                      role="button"
+                      aria-expanded={expanded}
+                      onClick={() => toggleExpanded(g.key)}
+                      {...keyActivate(() => toggleExpanded(g.key))}
+                    >
                       <span className={`codicon pkg-arrow pkg-chevron${expanded ? ' open' : ''}`}>{'\uEAB6'}</span>
                       <Codicon name={g.icon} size={14} color="inherit" className="package-folder-icon" />
                       <span className="package-title-label">{g.title}</span>
@@ -380,6 +395,9 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
                               ? `${activeCount} of ${g.items.length} active - click to activate all`
                               : 'Activate Package'
                         }
+                        role="button"
+                        aria-label={allActive ? 'Deactivate Package' : 'Activate Package'}
+                        {...keyActivate(() => onToggleHighlights(g.items.map((h) => h.id), !allActive))}
                         onClick={(e) => {
                           e.stopPropagation();
                           onToggleHighlights(g.items.map((h) => h.id), !allActive);
@@ -400,6 +418,7 @@ export const TerminalSidebar: React.FC<TerminalSidebarProps> = ({
                               className={`highlight-sidebar-card ${active ? 'active' : ''}`}
                               title={h.word}
                               onClick={() => onToggleHighlights([h.id], !active)}
+                              {...keyActivate(() => onToggleHighlights([h.id], !active))}
                               onContextMenu={(e) =>
                                 ctx.open(e, [
                                   { label: 'Edit', icon: 'edit', disabled: isDefaultHighlight(h.id), onClick: () => onEditHighlight?.(h) },

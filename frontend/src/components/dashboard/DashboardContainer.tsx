@@ -88,7 +88,11 @@ export const DashboardContainer: React.FC<DashboardContainerProps> = ({
   onCloseSession,
 }) => {
   return (
-    <div style={{ width: '100%', height: '100%', backgroundColor: 'var(--bg-primary)', overflow: 'hidden' }}>
+    <div
+      data-dashboard-content
+      tabIndex={-1}
+      style={{ width: '100%', height: '100%', backgroundColor: 'var(--bg-primary)', overflow: 'hidden' }}
+    >
       {currentTab === 'connections' && (
         <ConnectionsView
           hosts={hosts}

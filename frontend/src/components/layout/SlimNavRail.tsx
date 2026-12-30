@@ -61,6 +61,14 @@ export const SlimNavRail: React.FC<SlimNavRailProps> = ({ currentTab, onSelectTa
     }
   }, [pill, animate]);
 
+  /** Keyboard selection moves on into the section: its first control, or the section itself when it has none. */
+  const focusContent = () =>
+    requestAnimationFrame(() => {
+      const content = document.querySelector<HTMLElement>('[data-dashboard-content]');
+      const first = content?.querySelector<HTMLElement>('button:not(:disabled), input, [tabindex="0"]');
+      (first ?? content)?.focus();
+    });
+
   return (
     <div className="slim-nav-rail">
       {/* Retro 3D App Logo */}
@@ -89,7 +97,10 @@ export const SlimNavRail: React.FC<SlimNavRailProps> = ({ currentTab, onSelectTa
               }}
               aria-current={isSelected ? 'page' : undefined}
               className={`nav-button ${isSelected ? 'selected' : ''}`}
-              onClick={() => onSelectTab(tab.id)}
+              onClick={(e) => {
+                onSelectTab(tab.id);
+                if (e.detail === 0) focusContent(); // Space / Enter clicks have no click count
+              }}
             >
               {/* aria-hidden: the icon glyph must not become part of the button's accessible name */}
               <span className="nav-button-icon" aria-hidden="true">

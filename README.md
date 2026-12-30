@@ -94,6 +94,7 @@ When you close the app window, Electron also stops the backend, so no Java proce
 - An optional gradient mode for window and dialog backgrounds.
 - Codicon icons from `codicon.ttf`; the whole UI is themed from the theme file.
 - Zoom the terminal with `Ctrl +` / `Ctrl -` / `Ctrl 0`; toggle full screen with `F11`.
+- Split the active pane with `Ctrl+Shift+Arrow` (the new pane opens on that side). `Ctrl+Tab` moves from the terminal to the tab bar and back.
 
 ---
 

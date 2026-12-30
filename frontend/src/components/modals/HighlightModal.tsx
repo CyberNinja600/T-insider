@@ -6,6 +6,7 @@ import { Codicon } from '../common/Codicon';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { SearchableSelect } from '../common/SearchableSelect';
 import { ColorPicker } from '../common/ColorPicker';
+import { keyActivate } from '../../utils/keyboard';
 
 interface HighlightModalProps {
   isOpen: boolean;
@@ -137,6 +138,10 @@ const HighlightModalBase: React.FC<HighlightModalProps> = ({
                     <span
                       key={c}
                       onClick={() => setColorHex(c)}
+                      role="button"
+                      aria-label={`Colour ${c}`}
+                      aria-pressed={colorHex.toUpperCase() === c}
+                      {...keyActivate(() => setColorHex(c))}
                       className={`color-picker-preset${colorHex.toUpperCase() === c ? ' selected' : ''}`}
                       style={{ backgroundColor: c }}
                     />
