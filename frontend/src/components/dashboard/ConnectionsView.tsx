@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { HostProfile, ShellInfo } from '../../types/models';
 import { Codicon } from '../common/Codicon';
 import { useContextMenu } from '../common/ContextMenu';
+import { keyActivate } from '../../utils/keyboard';
 
 interface ConnectionsViewProps {
   hosts: HostProfile[];
@@ -90,6 +91,7 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
                   key={s.id}
                   className={`snippet-card ${isSelected ? 'selected' : ''}`}
                   onClick={() => setSelectedItem({ type: 'shell', id: s.id })}
+                  {...keyActivate(() => onLaunchShell(s.name), () => setSelectedItem({ type: 'shell', id: s.id }))}
                   onDoubleClick={() => onLaunchShell(s.name)}
                   onContextMenu={(e) => {
                     setSelectedItem({ type: 'shell', id: s.id });
@@ -144,6 +146,7 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
                   key={h.id}
                   className={`snippet-card ${isSelected ? 'selected' : ''}`}
                   onClick={() => setSelectedItem({ type: 'host', id: h.id })}
+                  {...keyActivate(() => onEditHost(h), () => setSelectedItem({ type: 'host', id: h.id }))}
                   onDoubleClick={() => onEditHost(h)}
                   onContextMenu={(e) => {
                     setSelectedItem({ type: 'host', id: h.id });

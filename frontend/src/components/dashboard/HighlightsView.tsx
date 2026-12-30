@@ -6,6 +6,7 @@ import { EditableName } from '../common/EditableName';
 import { useSortableList, DropSide } from '../common/useSortableList';
 import { isDefaultHighlight, isDefaultPackage } from '../../utils/defaults';
 import { useContextMenu } from '../common/ContextMenu';
+import { keyActivate } from '../../utils/keyboard';
 
 interface HighlightsViewProps {
   highlights: WordHighlight[];
@@ -118,6 +119,10 @@ export const HighlightsView: React.FC<HighlightsViewProps> = ({
                       key={h.id}
                       className={`highlight-card ${isSelected ? 'selected' : ''}`}
                       onClick={() => setSelectedHighlightId(h.id)}
+                      {...keyActivate(
+                        () => !isDefaultHighlight(h.id) && onEditHighlight(h),
+                        () => setSelectedHighlightId(h.id)
+                      )}
                       onDoubleClick={() => !isDefaultHighlight(h.id) && onEditHighlight(h)}
                       onContextMenu={(e) => {
                 setSelectedHighlightId(h.id);
@@ -194,6 +199,10 @@ export const HighlightsView: React.FC<HighlightsViewProps> = ({
                       key={h.id}
                       className={`highlight-card ${isSelected ? 'selected' : ''}`}
                       onClick={() => setSelectedHighlightId(h.id)}
+                      {...keyActivate(
+                        () => !isDefaultHighlight(h.id) && onEditHighlight(h),
+                        () => setSelectedHighlightId(h.id)
+                      )}
                       onDoubleClick={() => !isDefaultHighlight(h.id) && onEditHighlight(h)}
                       onContextMenu={(e) => {
                 setSelectedHighlightId(h.id);

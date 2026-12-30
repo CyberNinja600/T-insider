@@ -84,6 +84,25 @@ button:disabled {
   pointer-events: none;
 }
 
+/* Keyboard focus ring, in the theme's cursor colour. :focus-visible keeps it off mouse clicks on buttons
+   (text fields show it however they were focused). !important: several controls and the theme set outline: none. */
+:focus-visible {
+  outline: 2px solid var(--terminal-cursor, var(--accent-cyan)) !important;
+  outline-offset: 1px;
+}
+/* Draw the ring inside controls that sit flush against a clipping edge, where an outer ring gets cut off */
+input:focus-visible, textarea:focus-visible, select:focus-visible,
+.sidebar :focus-visible,
+.title-btn:focus-visible, .title-btn-close:focus-visible,
+.tab-close-btn:focus-visible, .tab-plus-btn:focus-visible, [role="tab"]:focus-visible,
+[data-dashboard-content]:focus-visible {
+  outline-offset: -2px;
+}
+/* The content area is focusable only as a fallback target for the nav; a mouse click on it shows nothing */
+[data-dashboard-content] { outline: none; }
+/* xterm's hidden input: the terminal shows focus with its own cursor and pane border */
+.xterm-helper-textarea:focus-visible { outline: none !important; }
+
 /* Custom Title Bar Controls */
 .custom-title-bar {
   background-color: #090F22;
@@ -240,7 +259,6 @@ button:disabled {
 .nav-button:hover .nav-button-icon { transform: translateX(2px); opacity: 1; }
 .nav-button.selected { color: var(--nav-pill-accent); }
 .nav-button.selected .nav-button-icon { opacity: 1; }
-.nav-button:focus-visible { outline: 2px solid color-mix(in srgb, var(--nav-pill-accent) 60%, transparent); outline-offset: 1px; }
 
 @media (prefers-reduced-motion: reduce) {
   .nav-pill.animate, .nav-pill.animate.move-up, .nav-pill.animate.move-down { transition-duration: 0.01s; transition-delay: 0s; }
@@ -293,11 +311,14 @@ button:disabled {
   flex-shrink: 0;
   overflow: hidden;
   pointer-events: none;
-  transition: width 180ms cubic-bezier(0.4, 0, 0.2, 1);
+  visibility: hidden;
+  transition: width 180ms cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 180ms;
 }
 .sidebar-shell.open {
   width: var(--sidebar-width);
   pointer-events: auto;
+  visibility: visible;
+  transition: width 180ms cubic-bezier(0.4, 0, 0.2, 1), visibility 0s;
 }
 .sidebar-shell > .sidebar {
   opacity: 0;
@@ -647,13 +668,14 @@ input:focus, select:focus, textarea:focus {
   color: var(--menu-fg, #94a3b8);
   cursor: pointer;
 }
-.context-menu .menu-item:hover { background: var(--menu-hover-bg, #161B30); color: var(--menu-hover-fg, #00adb5); }
+.context-menu .menu-item:hover, .context-menu .menu-item:not(.disabled):focus { background: var(--menu-hover-bg, #161B30); color: var(--menu-hover-fg, #00adb5); }
 .context-menu .menu-item.disabled { opacity: 0.4; cursor: default; }
 .context-menu .menu-item.disabled:hover { background: transparent; color: var(--menu-fg, #94a3b8); }
 
 /* Sidebar snippet run / paste buttons appear on hover only (SidebarSnippetsView hover buttons) */
 .snippet-hover-actions { display: none; gap: 4px; }
-.snippet-card:hover .snippet-hover-actions { display: flex; }
+.snippet-card:hover .snippet-hover-actions,
+.snippet-card:focus-within .snippet-hover-actions { display: flex; }
 
 /* Sidebar highlight packages + cards (package-titled-pane / highlight-sidebar-card) */
 .package-titled-pane { font-size: 12px; font-weight: bold; }
@@ -779,7 +801,8 @@ input:focus, select:focus, textarea:focus {
 /* Pane action buttons (split / split / close) only appear while the cursor is over the terminal */
 .terminal-leaf .pane-header-actions { opacity: 0; pointer-events: none; transition: opacity 0.12s ease; }
 .terminal-leaf.show-actions .pane-header-actions,
-.terminal-leaf:hover .pane-header-actions { opacity: 1; pointer-events: auto; }
+.terminal-leaf:hover .pane-header-actions,
+.terminal-leaf .pane-header-actions:focus-within { opacity: 1; pointer-events: auto; }
 .package-eye-icon.partial { color: var(--pkg-eye-active); opacity: 0.45; }
 
 /* Run / Paste snippet buttons: identical colours in normal and hover states */
@@ -1214,4 +1237,106 @@ button.button.hold-confirm-btn.confirmed {
 @media (prefers-reduced-motion: reduce) {
   .sortable-item[data-sort-state='drop-before']::before,
   .sortable-item[data-sort-state='drop-after']::after { animation-duration: 0.01s; }
+}
+
+/* "What's New" dialog. Shown once per release, so it gets more flourish than everyday UI.
+   Accent = the theme's cursor colour. */
+.whats-new {
+  --wn-accent: var(--terminal-cursor, var(--accent-cyan));
+  width: 540px;
+  overflow: hidden;
+}
+.whats-new-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 24px 20px;
+  border-bottom: 1px solid color-mix(in srgb, var(--wn-accent) 24%, transparent);
+}
+.whats-new-hero h2 { font-size: 22px; letter-spacing: -0.2px; margin-bottom: 5px; }
+.whats-new-hero .title-btn-close { position: absolute; top: 0; right: 0; }
+.whats-new-emblem {
+  width: 54px;
+  height: 54px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  color: var(--wn-accent);
+  background: color-mix(in srgb, var(--wn-accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--wn-accent) 45%, transparent);
+  animation: whats-new-pop 420ms cubic-bezier(0.23, 1, 0.32, 1) 80ms both;
+}
+.whats-new-version {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-title);
+  background: color-mix(in srgb, var(--wn-accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--wn-accent) 35%, transparent);
+}
+.whats-new .whats-new-list { max-height: 52vh; overflow-y: auto; margin: 6px 6px 0 0; padding: 4px 8px 4px 14px; }
+.whats-new-list:focus-visible { outline-offset: -2px; }
+.whats-new-item {
+  display: flex;
+  gap: 14px;
+  padding: 10px;
+  border-radius: 10px;
+  animation: whats-new-rise 300ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation-delay: calc(120ms + var(--i) * 45ms);
+}
+@media (hover: hover) and (pointer: fine) {
+  .whats-new-item { transition: background-color 150ms ease; }
+  .whats-new-item:hover { background-color: color-mix(in srgb, var(--wn-accent) 8%, transparent); }
+}
+.whats-new-icon {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  color: var(--wn-accent);
+  background: linear-gradient(145deg,
+    color-mix(in srgb, var(--wn-accent) 24%, transparent),
+    color-mix(in srgb, var(--wn-accent) 6%, transparent));
+  border: 1px solid color-mix(in srgb, var(--wn-accent) 30%, transparent);
+}
+.whats-new-item h3 { font-size: 13px; margin-bottom: 2px; }
+.whats-new-item p { color: var(--text-secondary); line-height: 1.5; }
+.whats-new-keys { display: flex; gap: 4px; margin-top: 6px; }
+.whats-new-keys kbd {
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-title);
+  background: color-mix(in srgb, var(--text-title) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text-title) 22%, transparent);
+  border-bottom-width: 2px;
+}
+.whats-new .modal-footer { justify-content: stretch; padding: 12px 24px 18px !important; }
+/* !important + extra specificity: the theme injects `.button` colours with !important */
+button.button.whats-new-cta {
+  width: 100%;
+  height: 34px;
+  font-weight: 700;
+  border-radius: 8px;
+  color: var(--bg-primary) !important;
+  background-color: var(--wn-accent) !important;
+  border-color: var(--wn-accent) !important;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), filter 150ms ease;
+}
+button.button.whats-new-cta:hover { filter: brightness(1.08); }
+button.button.whats-new-cta:active { transform: scale(0.97); }
+@keyframes whats-new-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes whats-new-pop { from { opacity: 0; transform: scale(0.9); } }
+@keyframes whats-new-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .whats-new .whats-new-item, .whats-new .whats-new-emblem { animation-name: whats-new-fade; }
 }

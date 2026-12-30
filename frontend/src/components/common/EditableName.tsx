@@ -19,9 +19,15 @@ export const EditableName: React.FC<EditableNameProps> = ({ value, onRename, dis
   const [draft, setDraft] = useState(value);
   const inputRef = useRef<HTMLInputElement>(null);
   const done = useRef(false);
+  const nameRef = useRef<HTMLSpanElement>(null);
+  const refocus = useRef(false);
 
   useEffect(() => {
-    if (!editing) return;
+    if (!editing) {
+      if (refocus.current) nameRef.current?.focus();
+      refocus.current = false;
+      return;
+    }
     const el = inputRef.current;
     el?.focus();
     el?.select();
@@ -53,10 +59,12 @@ export const EditableName: React.FC<EditableNameProps> = ({ value, onRename, dis
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
+            refocus.current = true;
             finish(true);
           } else if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
+            refocus.current = true;
             finish(false);
           }
         }}
@@ -70,6 +78,13 @@ export const EditableName: React.FC<EditableNameProps> = ({ value, onRename, dis
 
   return (
     <span
+      ref={nameRef}
+      tabIndex={disabled ? undefined : 0}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== 'F2') return;
+        e.preventDefault();
+        startEditing();
+      }}
       title={disabled ? value : `${value} (double-click to rename)`}
       onDoubleClick={(e) => {
         e.stopPropagation();

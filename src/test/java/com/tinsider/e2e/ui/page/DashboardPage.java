@@ -32,6 +32,17 @@ public class DashboardPage extends BasePage {
                         new Locator.WaitForOptions()
                                 .setState(WaitForSelectorState.DETACHED)
                                 .setTimeout(TimeoutConstant.LOAD_TIMEOUT_MS));
+        dismissWhatsNew();
+    }
+
+    /** Opens by itself on the first launch of a version, and would cover everything under test. */
+    private void dismissWhatsNew() {
+        Locator dialog = page.locator(".whats-new");
+
+        if (dialog.isVisible()) {
+            dialog.locator(".title-btn-close").click();
+            dialog.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
+        }
     }
 
     @Step("Return to dashboard")

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { TerminalTab, collectPanes } from '../terminal/TerminalWorkspace';
 import { combineStatuses, SessionStatus, useSessionStatusVersion } from '../../utils/sessionStatus';
 import { Codicon } from '../common/Codicon';
+import { keyActivate } from '../../utils/keyboard';
 
 interface TerminalsViewProps {
   tabs: TerminalTab[];
@@ -46,6 +47,7 @@ export const TerminalsView: React.FC<TerminalsViewProps> = ({
                 key={tab.id}
                 className={`session-cell ${isSelected ? 'selected' : ''}`}
                 onClick={() => setSelectedTabId(tab.id)}
+                {...keyActivate(() => onOpenSession(tab.id), () => setSelectedTabId(tab.id))}
                 onDoubleClick={() => onOpenSession(tab.id)}
                 style={{ position: 'relative', flexDirection: 'column', alignItems: 'stretch', gap: 10 }}
               >

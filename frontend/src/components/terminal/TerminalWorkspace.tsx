@@ -11,9 +11,10 @@ import {
   freshPaneIds,
   SPLIT_ANIMATION_MS,
 } from './SplitPaneView';
-import { XtermView } from './XtermView';
+import { focusTerminal, XtermView } from './XtermView';
 import { TerminalTheme, WordHighlight } from '../../types/models';
 import { Codicon } from '../common/Codicon';
+import { keyActivate } from '../../utils/keyboard';
 
 export interface TerminalTab {
   id: string;
@@ -198,7 +199,8 @@ export const TerminalWorkspace: React.FC<TerminalWorkspaceProps> = ({
     return () => ro.disconnect();
   }, [tabs.length === 0]);
 
-  const handleSplitPane = (paneId: string, direction: SplitDirection) => {
+  /** `before` puts the new pane left of / above the split one. Returns the new pane's id. */
+  const handleSplitPane = (paneId: string, direction: SplitDirection, before = false) => {
     if (!currentTab) return;
 
     const newPaneId = 'term_' + Math.random().toString(36).substring(2, 9);
@@ -217,7 +219,7 @@ export const TerminalWorkspace: React.FC<TerminalWorkspaceProps> = ({
       template,
     };
 
-    const newRoot = splitInTree(currentTab.root, paneId, direction, newPaneItem);
+    const newRoot = splitInTree(currentTab.root, paneId, direction, newPaneItem, before);
     const updatedTabs = tabs.map((t) => {
       if (t.id === currentTab.id) {
         return {
@@ -231,7 +233,51 @@ export const TerminalWorkspace: React.FC<TerminalWorkspaceProps> = ({
 
     onUpdateTabs(updatedTabs);
     onSetActivePaneId(newPaneId);
+    return newPaneId;
   };
+
+  /*
+   * Workspace shortcuts. Capture phase on window, so they run before xterm turns the keys into shell input:
+   *   Ctrl+Shift+Arrow  split the active pane, the new pane opening on that side
+   *   Ctrl+Tab          leave the terminal for the tab bar (Tab alone belongs to the shell), and back again
+   */
+  const onShortcut = (e: KeyboardEvent) => {
+    if (!isVisible || !currentTab || !e.ctrlKey || e.altKey || e.metaKey) return;
+    const isTab = e.key === 'Tab';
+    const isSplit = e.shiftKey && e.key.startsWith('Arrow');
+    if ((!isTab && !isSplit) || document.querySelector('.modal-overlay, .context-menu')) return;
+    const target = e.target as HTMLElement;
+    // In a text field Ctrl+Shift+Arrow selects words
+    if (isSplit && target.matches('input, textarea:not(.xterm-helper-textarea)')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.repeat) return;
+
+    const pane = findPane(currentTab.root, activePaneId) ?? findFirstPane(currentTab.root);
+    if (!pane) return;
+    const emptyButton = (id: string) =>
+      document.querySelector<HTMLElement>(`.terminal-leaf[data-pane-id="${id}"] .empty-pane-btn`);
+
+    if (isSplit) {
+      const direction: SplitDirection = e.key === 'ArrowLeft' || e.key === 'ArrowRight' ? 'horizontal' : 'vertical';
+      const newId = handleSplitPane(pane.id, direction, e.key === 'ArrowLeft' || e.key === 'ArrowUp');
+      // Land on the new pane's "Duplicate Session" button, so Enter fills it
+      if (newId) setTimeout(() => emptyButton(newId)?.focus({ preventScroll: true }), 50);
+    } else if (target.closest('.terminal-leaf')) {
+      tabBarRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+    } else if (pane.type === 'empty') {
+      emptyButton(pane.id)?.focus();
+    } else {
+      focusTerminal(pane.id);
+    }
+  };
+  const shortcutRef = useRef(onShortcut);
+  shortcutRef.current = onShortcut;
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => shortcutRef.current(e);
+    window.addEventListener('keydown', listener, true);
+    return () => window.removeEventListener('keydown', listener, true);
+  }, []);
 
   /** "Duplicate Session" on an empty placeholder: start a copy of the pane it was split from. */
   const handleDuplicateEmptyPane = (paneId: string) => {
@@ -612,6 +658,12 @@ export const TerminalWorkspace: React.FC<TerminalWorkspaceProps> = ({
                 setDragTabId(tab.id);
               }}
               onDragEnd={clearDrag}
+              role="tab"
+              aria-selected={isActive}
+              {...keyActivate(() => {
+                onSelectTab(tab.id);
+                onSetActivePaneId(tab.activePaneId);
+              })}
               onClick={() => {
                 onSelectTab(tab.id);
                 onSetActivePaneId(tab.activePaneId);
@@ -753,17 +805,19 @@ function splitInTree(
   node: LayoutNode,
   targetId: string,
   direction: SplitDirection,
-  newPane: TerminalPaneItem
+  newPane: TerminalPaneItem,
+  before = false
 ): LayoutNode {
   return replaceLeaf(node, targetId, (leaf) => {
+    const added: LayoutNode = { type: 'leaf', pane: newPane };
     const created: LayoutNode = {
       type: 'split',
       direction,
       ratio: 0.5,
-      first: leaf,
-      second: { type: 'leaf', pane: newPane },
+      first: before ? added : leaf,
+      second: before ? leaf : added,
     };
-    freshSplits.set(created, 'second'); // animate this split open once (the new pane is the second side)
+    freshSplits.set(created, before ? 'first' : 'second'); // animate this split open once, from the new pane's side
     return created;
   });
 }
