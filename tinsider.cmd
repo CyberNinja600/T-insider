@@ -186,6 +186,8 @@ echo [INFO] Launching T-Insider desktop app...
 :: Always run inside the Electron app. There is intentionally NO browser fallback:
 :: the backend is also reachable at http://localhost:8765 for anyone who opens that link manually.
 if exist "%~dp0node_modules\electron\dist\electron.exe" (
+    :: Tell Electron the backend is already starting, so it waits for it instead of starting another one
+    set "TINSIDER_BACKEND_STARTED=1"
     start "" "%~dp0node_modules\electron\dist\electron.exe" "%~dp0electron\main.cjs"
     goto :RUN_APP_COMPLETE
 )

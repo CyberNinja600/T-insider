@@ -127,6 +127,10 @@ Each feature lists what it does and the rules that must stay true.
 ### 2.7 Splash screen and launcher messages
 - `splash/splash-launcher.ps1` shows a progress splash while the launcher downloads the JDK,
   installs dependencies, updates, builds and starts the app. The splash closes when the UI starts.
+- The backend can still be compiling when the window opens (mostly right after an update). Electron
+  then shows a spinner and loads the app once `/api/status` answers, waiting up to 3 minutes before
+  showing an error with a retry link. The launchers set `TINSIDER_BACKEND_STARTED=1` so Electron
+  does not start a second backend.
 - Text and version come from `splash/launcher.config.properties` (`splash.message`, `version`).
   Machine-specific overrides go in `splash/launcher.config.local.properties` (git-ignored).
 - If Node.js is missing, the splash shows a clear prompt instead of failing silently: cropped
@@ -361,3 +365,4 @@ finished, check each item and edit the matching section:
 | 2026-12-17 | Host passwords encrypted with a per-user key outside the project, hidden from the UI, plain text migrated automatically, plain error messages for failed SSH | `PasswordSecurityTest` (5 tests) |
 | 2026-12-15 | Auto-update: replaced fixed 7s fetch / 20s pull timeouts with stall-based detection and pull progress on the splash | - (launcher script; checked by hand, see 4.4) |
 | 2026-12-17 | Redesigned the "Node.js is required" splash (cropped logo, step cards, command bar with copy button, styled buttons) | - (launcher script; previewed by rendering the splash) |
+| 2026-12-30 | Fixed a blank window when the backend was still compiling after an update: Electron waits for it, then loads | - (Electron shell; checked with a delayed stand-in backend) |

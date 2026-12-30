@@ -8,6 +8,8 @@ let mainWindow = null;
 let javaProcess = null;
 const BACKEND_PORT = process.env.PORT || 8765;
 const BACKEND_URL = `http://localhost:${BACKEND_PORT}`;
+// The first start after an update recompiles the backend (and may download libraries), so be generous
+const BACKEND_WAIT_MS = 180000;
 
 function isBackendRunning() {
   return new Promise((resolve) => {
@@ -56,7 +58,7 @@ function startJavaBackend() {
   });
 }
 
-async function waitForBackend(timeoutMs = 45000) {
+async function waitForBackend(timeoutMs) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     const running = await isBackendRunning();
@@ -64,6 +66,45 @@ async function waitForBackend(timeoutMs = 45000) {
     await new Promise((r) => setTimeout(r, 600));
   }
   return false;
+}
+
+// Shown while the backend is not reachable. The window is frameless, so the page brings its own close button.
+function statusPage(message, { spinner = false, retry = false } = {}) {
+  const html = `<!DOCTYPE html><meta charset="UTF-8"><title>T-Insider Terminal</title>
+<style>
+  body { margin: 0; height: 100vh; display: flex; flex-direction: column; gap: 18px; align-items: center;
+    justify-content: center; background: #090F22; color: #e2e8f0; font: 14px 'Segoe UI', sans-serif;
+    -webkit-app-region: drag; }
+  button, a { -webkit-app-region: no-drag; cursor: pointer; }
+  #close { position: fixed; top: 8px; right: 12px; border: 0; background: none; color: #e2e8f0; font-size: 20px; }
+  a { color: #00adb5; }
+  .ring { width: 44px; height: 44px; border-radius: 50%; border: 4px solid rgba(255,255,255,0.12);
+    border-top-color: #00adb5; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+<button id="close" title="Close" onclick="window.electronAPI.close()">&times;</button>
+${spinner ? '<div class="ring"></div>' : ''}
+<div>${message}</div>
+${retry ? `<a href="${BACKEND_URL}">Try again</a>` : ''}`;
+  return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
+}
+
+// Load the app only once the backend answers: a page loaded too early stays blank for good
+async function loadBackendApp(win) {
+  if (!(await isBackendRunning())) {
+    await win.loadURL(statusPage('Starting T-Insider...', { spinner: true }));
+    await waitForBackend(BACKEND_WAIT_MS);
+  }
+  if (win.isDestroyed()) return;
+
+  console.log(`[Electron] Loading Backend App at ${BACKEND_URL}`);
+  try {
+    await win.loadURL(BACKEND_URL);
+  } catch (e) {
+    console.error(`[Electron] Could not load the app: ${e.message}`);
+    if (win.isDestroyed()) return;
+    await win.loadURL(statusPage('T-Insider could not reach its backend. See logs/backend.log.', { retry: true }));
+  }
 }
 
 async function createWindow() {
@@ -81,6 +122,10 @@ async function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
     },
+  });
+
+  mainWindow.on('closed', () => {
+    mainWindow = null;
   });
 
   // Links opened from the UI (e.g. terminal "Open as URL") go to the default browser, never a new app window
@@ -103,13 +148,9 @@ async function createWindow() {
     console.log('[Electron] Loading Vite Dev Server at http://localhost:5173');
     mainWindow.loadURL('http://localhost:5173');
   } else {
-    console.log(`[Electron] Loading Backend App at ${BACKEND_URL}`);
-    mainWindow.loadURL(BACKEND_URL);
+    // Rejects only if the window is closed while loading
+    loadBackendApp(mainWindow).catch((e) => console.error(`[Electron] ${e.message}`));
   }
-
-  mainWindow.on('closed', () => {
-    mainWindow = null;
-  });
 }
 
 // IPC Window Controls
@@ -136,10 +177,9 @@ ipcMain.handle('window-is-maximized', () => {
 });
 
 app.whenReady().then(async () => {
-  const running = await isBackendRunning();
-  if (!running) {
+  // The launcher scripts start the backend themselves; a second Maven build would compete with theirs
+  if (!process.env.TINSIDER_BACKEND_STARTED && !(await isBackendRunning())) {
     startJavaBackend();
-    await waitForBackend();
   }
 
   await createWindow();
