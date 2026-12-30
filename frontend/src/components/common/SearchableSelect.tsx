@@ -124,8 +124,13 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
       const it = filtered[highlight] || filtered[0];
       if (it) choose(it);
       else setOpen(false);
+      triggerRef.current?.focus();
     } else if (e.key === 'Escape') {
       e.preventDefault();
+      setOpen(false);
+      triggerRef.current?.focus();
+    } else if (e.key === 'Tab') {
+      // no preventDefault: focus moves on from the trigger, not from the portalled popup
       setOpen(false);
       triggerRef.current?.focus();
     }

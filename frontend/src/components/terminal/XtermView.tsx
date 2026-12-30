@@ -304,8 +304,11 @@ export const XtermView: React.FC<XtermViewProps> = ({
   // Focus terminal when active
   useEffect(() => {
     if (isActive && termRef.current) {
-      termRef.current.focus();
-      focusTerminal(options.sessionId);
+      // Tabbing onto this pane's own buttons activates it too: leave focus where the user put it
+      if (!containerRef.current?.closest('.terminal-leaf')?.contains(document.activeElement)) {
+        termRef.current.focus();
+        focusTerminal(options.sessionId);
+      }
       try {
         safeFit(fitAddonRef.current, containerRef.current);
       } catch (ignored) {}
