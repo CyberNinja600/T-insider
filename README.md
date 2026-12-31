@@ -205,7 +205,7 @@ npm run dev
 
 | Command | What it does |
 |:--------|:-------------|
-| `npm run dev` | Runs the backend, the Vite dev server (`:5173`) and Electron with live reload |
+| `npm run dev` | Runs the backend, the Vite dev server (`:5765`, or the next free port) and Electron with live reload |
 | `npm run dev:backend` | Backend only (`mvnw compile exec:java`) |
 | `npm run dev:frontend` | Vite dev server only |
 | `npm run build:frontend` | Type-checks and builds the frontend into `frontend/dist/` |

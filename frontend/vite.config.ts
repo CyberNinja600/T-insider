@@ -10,7 +10,7 @@ export default defineConfig({
   plugins: [react()],
   define: { __APP_VERSION__: JSON.stringify(appVersion) },
   server: {
-    port: 5173,
+    port: 5765,
     proxy: {
       '/api': {
         target: 'http://localhost:8765',
