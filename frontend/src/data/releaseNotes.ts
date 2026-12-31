@@ -16,6 +16,11 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    icon: 'bug',
+    title: 'Always opens T-Insider',
+    description: 'Fixed another project\'s dev server opening in the app window instead of T-Insider.',
+  },
+  {
     icon: 'target',
     title: 'See where you are',
     description: 'A focus ring in your theme\'s cursor colour follows you around the app.',

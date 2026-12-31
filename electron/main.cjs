@@ -10,6 +10,8 @@ const BACKEND_PORT = process.env.PORT || 8765;
 const BACKEND_URL = `http://localhost:${BACKEND_PORT}`;
 // The first start after an update recompiles the backend (and may download libraries), so be generous
 const BACKEND_WAIT_MS = 180000;
+// The Vite dev server is used only by `npm run dev`: never guess from what is listening on a port
+const DEV_SERVER_URL = process.argv.find((a) => a.startsWith('--dev-url='))?.slice('--dev-url='.length);
 
 function isBackendRunning() {
   return new Promise((resolve) => {
@@ -134,19 +136,9 @@ async function createWindow() {
     return { action: 'deny' };
   });
 
-  // Check if Vite dev server is running on 5173
-  const isDevRunning = await new Promise((resolve) => {
-    const req = http.get('http://localhost:5173', (res) => resolve(true));
-    req.on('error', () => resolve(false));
-    req.setTimeout(500, () => {
-      req.destroy();
-      resolve(false);
-    });
-  });
-
-  if (isDevRunning) {
-    console.log('[Electron] Loading Vite Dev Server at http://localhost:5173');
-    mainWindow.loadURL('http://localhost:5173');
+  if (DEV_SERVER_URL) {
+    console.log(`[Electron] Loading Vite Dev Server at ${DEV_SERVER_URL}`);
+    mainWindow.loadURL(DEV_SERVER_URL);
   } else {
     // Rejects only if the window is closed while loading
     loadBackendApp(mainWindow).catch((e) => console.error(`[Electron] ${e.message}`));
